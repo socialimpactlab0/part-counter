@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>零件拍照計數 V3.8.0</title>
+<title>零件拍照計數 V3.9.1</title>
 <style>
   :root {
     --bg: #f3f4f6; --card: #fff; --text: #111827; --muted: #6b7280; --line: #e5e7eb;
@@ -43,7 +43,7 @@
   .warn p { margin: 0 0 4px; } .warn p:last-child { margin: 0; }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--muted); margin: 10px 0 2px; }
   .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 3px; }
-  .sw.g { background: var(--green); } .sw.o { background: var(--orange); } .sw.b { background: var(--blue); } .sw.x { background: var(--gray); }
+  .sw.g { background: var(--green); } .sw.o { background: var(--orange); } .sw.b { background: var(--blue); } .sw.x { background: var(--gray); } .sw.t { background: #0891b2; }
   canvas#view { width: 100%; height: auto; display: block; border-radius: 10px; margin-top: 6px; background: #ddd; touch-action: manipulation; }
   ol#accList { margin: 0; padding-left: 22px; }
   ol#accList li { padding: 4px 0; border-bottom: 1px dashed var(--line); display: flex; align-items: center; gap: 8px; }
@@ -83,11 +83,21 @@
 .tn{font-size:34px;font-weight:800;line-height:1.25}
 .tn-in{width:100%;font-size:30px;font-weight:800;text-align:center;border:2px solid var(--primary);border-radius:10px;padding:0;margin-top:2px}
 canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:8px;background:#ddd}
+/* V3.9.1：四格比較、差幾顆、排名表 */
+.trio{gap:6px}.trio .tn{font-size:30px}.tn.txt{font-size:16px;line-height:2.4;color:var(--muted)}
+.td{font-size:13px;font-weight:700;min-height:19px}.td.good{color:#166534}.td.bad{color:#b91c1c}
+.cmp{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+.cmp th,.cmp td{padding:6px 3px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.cmp th:first-child,.cmp td:first-child{text-align:left;white-space:normal}
+.cmp td .muted{font-size:12px;font-weight:400}
+.cmp tr.best td{background:#ecfdf5;font-weight:700}
+.cmp-v{margin-top:8px;padding:8px 10px;border-radius:10px;background:#f0f9ff;font-size:15px}
+.cmp-list{margin:4px 0 0;padding:0;list-style:none;font-size:13px}.cmp-list li{padding:5px 0;border-bottom:1px dashed var(--line)}
 </style>
 </head>
 <body>
 <header>
-  <h1>零件拍照計數 V3.8.0</h1>
+  <h1>零件拍照計數 V3.9.1</h1>
   <p class="sub">拍一張照片，自動數零件。照片只在瀏覽器內運算，不會上傳。辨識結果須覆核。</p>
 </header>
 
@@ -105,15 +115,23 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
 
   <section id="simpleCard" class="card" hidden>
     <div class="trio">
-      <div class="tri"><div class="tl">OpenCV</div><div id="sCv" class="tn">-</div></div>
-      <div class="tri"><div class="tl">AI</div><div id="sAi" class="tn">-</div></div>
+      <div class="tri"><div class="tl">舊版</div><div id="sOld" class="tn">-</div><div id="sOldD" class="td"></div></div>
+      <div class="tri"><div class="tl">新版</div><div id="sCv" class="tn">-</div><div id="sCvD" class="td"></div></div>
+      <div class="tri"><div class="tl">AI</div><div id="sAi" class="tn">-</div><div id="sAiD" class="td"></div></div>
       <div class="tri"><div class="tl">實際</div><input id="sTruth" class="tn-in" type="number" min="0" step="1" inputmode="numeric" placeholder="填"></div>
     </div>
     <div id="sNote" class="muted" style="margin-top:6px"></div>
-    <div class="btnrow"><button id="sToggle" class="btn small">看 AI 的圖</button><span id="sWhich" class="muted" style="align-self:center">目前：OpenCV 的圖</span></div>
+    <div class="btnrow"><button id="sToggle" class="btn small">看 AI 的圖</button><span id="sWhich" class="muted" style="align-self:center">目前：新版的圖</span></div>
     <canvas id="sView"></canvas>
     <div class="btnrow"><button id="sSave" class="btn primary">💾 存下這次結果</button></div>
     <div class="btnrow"><button id="sCsv" class="btn small">下載全部紀錄 CSV（0 筆）</button></div>
+  </section>
+
+  <section id="cmpCard" class="card" hidden>
+    <h2>哪一種最準？</h2>
+    <div class="muted">用存下來、有填「實際」的紀錄，比較舊版、新版、AI 自動算出的數量（不含人工修正）。舊版＝V3.8.0 的算法，在同一張照片上重算。</div>
+    <div class="field"><label for="cmpPart">零件種類</label><select id="cmpPart"><option value="">全部</option></select></div>
+    <div id="cmpOut"></div>
   </section>
 
   <details id="resultCard" class="card" hidden><summary>詳細標示與修正（進階，平常不用打開）</summary>
@@ -123,11 +141,11 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
     <div id="info" class="muted"></div>
     <div id="warn" class="warn" hidden></div>
     <div class="legend">
-      <span><i class="sw g"></i>單顆</span><span><i class="sw o"></i>黏在一起（估計）</span>
+      <span><i class="sw g"></i>單顆</span><span><i class="sw t"></i>黏在一起・幾何已拆開（✓）</span><span><i class="sw o"></i>黏在一起（估計，待覆核）</span>
       <span><i class="sw b"></i>手動修改</span><span><i class="sw x"></i>不計</span>
     </div>
     <div class="field" style="justify-content:space-between;margin:4px 0 0">
-      <span class="muted">點區塊修正；橘色為待覆核（標「?」的優先），藍色為人工修正。</span>
+      <span class="muted">點區塊修正；青綠色「✓」是幾何已拆開的堆（白線是找到的每一根），橘色為待覆核（標「?」的優先），藍色為人工修正。</span>
       <button id="viewBtn" class="btn small">放大零件區</button>
     </div>
     <div class="btnrow"><button id="nextPileBtn" class="btn primary" hidden>下一個待覆核區</button></div>
@@ -142,7 +160,7 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
     <div class="ai-box">
       <div class="btnrow"><button id="aiBtn" class="btn">AI 複查（SAM 3）</button><button id="aiDotsBtn" class="btn small" hidden>隱藏 AI 標記</button></div>
       <div id="aiOut" class="muted" hidden></div>
-      <div class="btnrow" id="aiActs" hidden><button id="aiNextBtn" class="btn small">下一個差異處</button><button id="aiApplyBtn" class="btn small">所有黏在一起的堆採用 AI 數量</button></div>
+      <div class="btnrow" id="aiActs" hidden><button id="aiNextBtn" class="btn small">下一個差異處</button><button id="aiApplyBtn" class="btn small">待覆核的堆採用 AI 數量</button></div>
     </div>
     <div class="btnrow"><button id="reviewBtn" class="btn">確認已人工覆核整張照片</button></div>
     <details style="margin-top:10px"><summary><b>測試紀錄</b>（已知實際數量時，點這裡展開填寫）</summary>
@@ -204,12 +222,12 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
   <details class="card">
     <summary>拍照小技巧（數得準的關鍵）</summary>
     <ul class="tips">
-      <li><b>零件要鋪開、不要互相碰到。</b>分開的零件較容易辨識；重疊區以面積估算及直線交叉比對，仍可能有誤差。</li>
+      <li><b>零件要鋪開、不要互相碰到。</b>分開的零件最準。黏在一起的，程式會用一根針的形狀逐根擺出來（白線），每根都對得上才打「✓」，對不上的標「?」請你數。完全被壓住的零件，單張照片看不到。</li>
       <li>背景用白紙或底光板，畫面裡只拍背景和零件，不要拍到桌子、標籤。</li>
       <li>手機從正上方拍，零件不要碰到照片邊緣（碰到邊緣的會被跳過）。</li>
       <li>光線均勻，避免手機或手的影子。不一定要底光板，白紙＋均勻光線就可以。</li>
       <li>一張放幾十到一兩百顆最好。數量多就分幾張拍，每張按「加入累計」。</li>
-      <li>拍完看一下標示圖：綠色是單顆，橘色是黏在一起的估計值，點一下可以改成正確數量。</li>
+      <li>拍完看一下標示圖：綠色是單顆，青綠色「✓」是幾何已拆開的堆，橘色是要你確認的估計值，點一下可以改成正確數量。</li>
     </ul>
     <p class="muted">第一次開啟要下載約 10MB 的 OpenCV，之後瀏覽器會記住，開啟會比較快。</p>
   </details>
@@ -250,15 +268,22 @@ const CV_URLS = [
 ];
 const MIN_THRESHOLD = 15;   // 自動門檻的下限，避免把紙張紋路當成零件
 const BG_KERNEL_FRAC = 12;  // 背景估計範圍：照片長邊的 1/12
-const SINGLE_MAX = 1.5;     // 面積小於「一顆」的 1.5 倍 → 算 1 顆
+const SINGLE_MAX = 1.5;     // 沒有形狀基準時：面積小於「一顆」的 1.5 倍 → 算 1 顆（有形狀基準時用下面更嚴的上限）
 const NOISE_MAX = 0.4;      // 面積小於「一顆」的 0.4 倍 → 當成雜點不算
 const WARM_MIN = 0.35;      // 自動判斷：零件區域的暖色像素超過這個比例，就當成金色零件
 const COLOR_TOL_MIN = 45;   // 顏色容許差異的下限（超過就當成不是零件）
 const PILE_ERR_PIN = 0.05;  // 金色模式：一堆的面積估計誤差約 5%
 const PILE_ERR_GEN = 0.08;  // 通用模式：有陰影，誤差約 8%
+// V3.9：單顆的上限收緊。兩根幾乎疊成一根時，長、寬、面積都只比一根大一點，舊的 1.3／1.5／1.5 倍會把它當成單顆。
+// 長度、寬度下限不變。實測真正的單顆都在 0.91～1.09 倍之間，離新上限還有空間。
+const SINGLE_L_MAX = 1.12;  // 長度不超過一顆的 1.12 倍（舊版 1.3）
+const SINGLE_W_MAX = 1.3;   // 寬度不超過一顆的 1.3 倍（舊版 1.5）
+const SINGLE_A_MAX = 1.18;  // 面積不超過一顆的 1.18 倍（舊版 1.5）
+const GEO_MAX_PCS = 25;     // 估計超過 25 顆的大堆不做幾何拆堆（太慢也拆不準），維持面積估計並標「?」
+const GEO_BUDGET_MS = 15000; // 一張照片最多花 15 秒拆堆，超過的堆維持面積估計
 const ACC_KEY = 'partcount.acc.v1'; // 相容原版累計
 const TEST_KEY = 'partcount.tests.v2';
-const VERSION = '3.8.0';    // 寫進測試紀錄，分析時分得出是哪一版測的
+const VERSION = '3.9.1';    // 寫進測試紀錄，分析時分得出是哪一版測的
 
 /* ===== 狀態 ===== */
 const S = {
@@ -278,7 +303,8 @@ const S = {
   chroma:null, warm:null, profile:null, manualParts:[], undo:[],
   addMode:false, raw:false, reviewed:false, busy:false, job:0, photoId:null,
   elapsed:0, initialTotal:0, calcUnreviewed:false, accUnreviewed:false, autoIssues:[], tests:[],
-  fileName:'', offColorN:0, edgeN:0   // 測試紀錄用：照片檔名、顏色不同未計的塊數、碰邊緣被排除的塊數
+  fileName:'', offColorN:0, edgeN:0,   // 測試紀錄用：照片檔名、顏色不同未計的塊數、碰邊緣被排除的塊數
+  geoMs:0, v38Auto:0, initialV38:0   // V3.9：幾何拆堆花的時間；V3.8.0 舊算法的自動數量（測試紀錄比較新舊版用）
 };
 const $ = (id) => document.getElementById(id);
 
@@ -534,42 +560,347 @@ function estimateUnit() {
 }
 
 // 判斷每一塊算幾顆
+// V3.9：①單顆的上限收緊（兩根幾乎疊成一根時，不會再被當成單顆）
+//       ②細長零件黏在一起時，用幾何拆堆逐根擺出來；每根都對得上才算確定，否則標「?」
 function classify(){
-  const mA=minArea();let total=S.manualParts.length;S.autoIssues=[];
-  const elongated=S.profile&&S.profile.L/S.profile.W>=3;   // 細長零件才用直線證據
+  const mA=minArea();let total=S.manualParts.length,v38=0;S.autoIssues=[];geoSpent=0;
+  const elongated=S.profile&&S.profile.L/S.profile.W>=3;   // 細長零件才用幾何拆堆、直線證據
   for(const c of S.comps.slice(1)){
-    let auto=0,cls='ignored',reason='';c.ratio=S.U?c.area/S.U:0;c.lines=null;
+    let auto=0,cls='ignored',reason='',g=null;c.ratio=S.U?c.area/S.U:0;c.lines=null;c.geoSure=false;c.geoN=0;
     if(c.border&&S.ignoreBorder){reason='碰到照片邊緣，未計';}
     else if(!S.U||c.area<mA||c.ratio<NOISE_MAX){reason='太小，可能是雜點或零件碎片，未計';}
     else if(!colorOk(c)){reason='顏色和零件不同（可能是桌面、標籤或手），未計';}
     else if(S.profile){
-      geometry(c);const p=S.profile;
-      const single=c.L&&c.L/p.L>=.7&&c.L/p.L<=1.3&&c.W/p.W>=.55&&c.W/p.W<=1.5&&c.ratio>=.55&&c.ratio<=1.5;
+      geometry(c);const p=S.profile,rl=c.L?c.L/p.L:0,rw=c.L?c.W/p.W:0;
+      const single=c.L&&rl>=.7&&rl<=SINGLE_L_MAX&&rw>=.55&&rw<=SINGLE_W_MAX&&c.ratio>=.55&&c.ratio<=SINGLE_A_MAX;
+      const old=c.L&&rl>=.7&&rl<=1.3&&rw>=.55&&rw<=1.5&&c.ratio>=.55&&c.ratio<=1.5;   // V3.8.0 的單顆標準：只用來在測試紀錄裡比較新舊版
+      v38+=old?1:Math.max(1,Math.round(c.ratio));
       if(single){auto=1;cls='single';reason='形狀及面積符合單顆基準';}
-      else{auto=Math.max(1,Math.round(c.ratio));cls='cluster';c.lines=elongated?lineEvidence(c):null;reason='形狀異常／重疊，面積估計 '+auto+' PCS';if(c.lines!==null)reason+='；直線證據 '+c.lines+' 條';}
-    }else if(c.ratio<SINGLE_MAX){auto=1;cls='single';reason='面積符合單顆候選';}
-    else{auto=Math.max(1,Math.round(c.ratio));cls='cluster';reason='重疊／形狀不明，面積估計 '+auto+' PCS';}
+      else{
+        auto=Math.max(1,Math.round(c.ratio));cls='cluster';
+        g=elongated?geoFit(c):null;
+        if(g&&g.n>0){auto=g.n;c.geoN=g.n;}else{g=null;c.lines=elongated?lineEvidence(c):null;}
+      }
+    }else if(c.ratio<SINGLE_MAX){auto=1;cls='single';reason='面積符合單顆候選';v38+=1;}
+    else{auto=Math.max(1,Math.round(c.ratio));cls='cluster';v38+=auto;}
     c.lo=c.hi=auto;c.unsure=false;c.lineUsed=false;
     if(cls==='cluster'){
       // 面積估計的誤差約 5%（通用模式有陰影，約 8%），堆越大誤差越大：算出「可能的範圍」
-      const sig=(S.useMode==='pin'?PILE_ERR_PIN:PILE_ERR_GEN)*c.ratio+0.12;
-      c.lo=Math.max(1,Math.round(c.ratio-sig));c.hi=Math.max(c.lo,Math.round(c.ratio+sig));
-      c.unsure=c.hi>c.lo;
-      reason=(S.profile?'形狀異常／重疊':'重疊／形狀不明')+'，估計 '+auto+' PCS'+(c.unsure?'（可能 '+c.lo+'～'+c.hi+' 顆，請自己數）':'')
-        +(c.lines!==null?'；直線證據 '+c.lines+' 條（僅供參考）':'');
+      const sig=(S.useMode==='pin'?PILE_ERR_PIN:PILE_ERR_GEN)*c.ratio+0.12,est=Math.max(1,Math.round(c.ratio));
+      const aLo=Math.max(1,Math.round(c.ratio-sig)),aHi=Math.max(aLo,Math.round(c.ratio+sig));
+      if(g){
+        c.geoSure=g.sure;c.unsure=!g.sure;
+        if(!g.sure){c.lo=Math.min(auto,aLo);c.hi=Math.max(auto,aHi);}
+        reason=g.sure?'黏在一起，幾何逐根擺出 '+auto+' 根，每根都對得上（面積估計 '+est+' 顆）'
+          :'黏在一起，幾何擺出 '+auto+' 根，但'+g.why+(c.hi>c.lo?'（可能 '+c.lo+'～'+c.hi+' 顆）':'')+'，請自己數或撥開再拍';
+      }else{
+        c.lo=aLo;c.hi=aHi;
+        c.unsure=c.hi>c.lo||auto===1;   // 形狀不像單顆、面積卻只有約 1 顆（例如兩根幾乎疊成一根）：一律請人看
+        reason=(S.profile?'形狀異常／重疊':'重疊／形狀不明')+'，估計 '+auto+' PCS'+(c.unsure?'（'+(c.hi>c.lo?'可能 '+c.lo+'～'+c.hi+' 顆，':'')+'請自己數）':'')
+          +(c.lines!==null?'；直線證據 '+c.lines+' 條（僅供參考）':'')+geoSkipText(c);
+      }
     }
-    c.auto=auto;c.reason=reason;
+    c.auto=auto;c.autoCls=cls;c.reason=reason;   // autoCls：自動判斷的類別（人工改過後仍保留，用來算「新版＋AI」）
     if(S.overrides.has(c.id)){c.count=S.overrides.get(c.id);c.cls='manual';}else{c.count=auto;c.cls=cls;}
     if(c.cls==='cluster'&&c.lines!==null&&Math.abs(c.lines-c.count)>=1)S.autoIssues.push(c.id);
     total+=c.count;
   }
-  S.total=total;
+  S.total=total;S.v38Auto=v38;S.geoMs=geoTime();
 }
+
+/* ===== 幾何拆堆（V3.9 新增）===== */
+// 黏在一起的一塊，不再只用「面積 ÷ 一顆」：改用一根針的形狀（長、寬由單顆基準自動量出）一根一根擺進去。
+// 每次找「最像一根針、兩側和兩端都對得上」的位置擺上去、扣掉，直到擺不下為止，再刪掉多餘的。
+// 最後檢查：擺出的針有沒有把整塊解釋完、每根是否有自己的部分、彼此是否疊太多、面積是否對得上。
+// 全部過關才算「幾何確定」（青綠色 ✓），否則標「?」請人數。只用在細長零件（長 ≥ 寬的 3 倍）。
+const GEO = (() => {
+  const P = {
+    work_w: 5.0, angle_step: 2.0, pad_px: 3,      // 縮到針寬約 5 像素再算；每 2 度試一個方向
+    in_len: 0.92, in_wid: 0.75,                    // 針身範圍
+    flank_from: 0.6, flank_to: 1.1, flank_len: 0.8, // 兩側要是背景
+    cap_from: 0.55, cap_to: 0.70,                  // 兩端外面要是背景
+    fg_t: 0.85, new_t: 0.3, side_t: 0.5, end_t: 0.5,
+    erase_wid: 1.0, fp_wid: 1.0,
+    prune_t: 0.35, unique_t: 0.55, overlap_t: 0.35, resid_t: 0.30,
+    miss_t: 0.30, area_t: 0.12, area_t_per: 0.03,
+  };
+  const DEG = Math.PI / 180;
+  function rint(x) {   // 四捨五入，剛好 .5 時取偶數（和驗證用的 Python 版一致）
+    const r = Math.round(x);
+    return (r - x === 0.5 && (r & 1)) ? r - 1 : r;
+  }
+  // 一根針（長 L、寬 Wd、中心 x,y、角度 ang）蓋到的像素
+  function footprint(w, h, x, y, ang, L, Wd) {
+    const fp = new Uint8Array(w * h);
+    const t = ang * DEG, c = Math.cos(t), s = Math.sin(t);
+    const hl = L / 2 + 0.5, hw = Wd / 2 + 0.5;
+    const rx = hl * Math.abs(c) + hw * Math.abs(s), ry = hl * Math.abs(s) + hw * Math.abs(c);
+    const x0 = Math.max(0, Math.floor(x - rx)), x1 = Math.min(w - 1, Math.ceil(x + rx));
+    const y0 = Math.max(0, Math.floor(y - ry)), y1 = Math.min(h - 1, Math.ceil(y + ry));
+    for (let yy = y0; yy <= y1; yy++) {
+      for (let xx = x0; xx <= x1; xx++) {
+        const dx = xx - x, dy = yy - y;
+        const u = dx * c + dy * s, v = -dx * s + dy * c;
+        if (Math.abs(u) <= hl && Math.abs(v) <= hw) fp[yy * w + xx] = 1;
+      }
+    }
+    return fp;
+  }
+  // F：這一塊的 0/1 影像（w×h）；L、W、A1：一根針的長、寬、面積（同一個縮放）
+  function fitCluster(F, w, h, L, W, A1, p) {
+    const S = Math.ceil(Math.hypot(h, w)) + 2;
+    const a = Math.max(2, rint(p.in_len * L / 2));
+    const b = Math.max(1, rint(p.in_wid * W / 2));
+    const f0 = Math.max(b + 1, rint(p.flank_from * W));
+    const f1 = Math.max(f0 + 1, rint(p.flank_to * W));
+    const fl = Math.max(2, rint(p.flank_len * L / 2));
+    const c0 = Math.max(a + 1, rint(p.cap_from * L));
+    const c1 = Math.max(c0 + 1, rint(p.cap_to * L));
+    const M = Math.max(a, f1, fl, c1) + 1;
+    const SP = S + 2 * M + 1;
+    const angles = [];
+    for (let th = 0; th < 180 - 1e-9; th += p.angle_step) angles.push(th);
+    const nA = angles.length, SS = S * S;
+    const maps = [];   // 每個角度：旋轉後的畫布像素 → 原影像像素
+    for (let k = 0; k < nA; k++) {
+      const t = angles[k] * DEG, c = Math.cos(t), s = Math.sin(t);
+      const m = new Int32Array(SS);
+      for (let yy = 0; yy < S; yy++) {
+        const dv = yy - S / 2;
+        for (let xx = 0; xx < S; xx++) {
+          const du = xx - S / 2;
+          const fx = w / 2 + du * c - dv * s, fy = h / 2 + du * s + dv * c;   // 同 rint()，寫在迴圈裡比較快
+          let sx = Math.round(fx), sy = Math.round(fy);
+          if (sx - fx === 0.5 && (sx & 1)) sx--;
+          if (sy - fy === 0.5 && (sy & 1)) sy--;
+          m[yy * S + xx] = (sx >= 0 && sx < w && sy >= 0 && sy < h) ? sy * w + sx : -1;
+        }
+      }
+      maps.push(m);
+    }
+    const rot = new Uint8Array(SS);
+    const rotate = (src, k) => {
+      const m = maps[k];
+      let any = 0;
+      for (let i = 0; i < SS; i++) { const v = m[i] < 0 ? 0 : src[m[i]]; rot[i] = v; any |= v; }
+      return any;
+    };
+    const C0 = M + 1, C1 = M + 1 + S;   // 畫布在積分圖裡的範圍；外圍都是背景（0）
+    const integral = (img) => {       // 積分圖：一次掃完（上方、左方外圍保持 0，下方外圍照抄上一列）
+      const ii = new Int32Array(SP * SP);
+      for (let yy = C0; yy < SP; yy++) {
+        const r = yy * SP, q = r - SP;
+        if (yy >= C1) { ii.copyWithin(r, q, q + SP); continue; }
+        const src = (yy - C0) * S - C0;
+        let run = 0;
+        for (let xx = C0; xx < C1; xx++) { run += img[src + xx]; ii[r + xx] = ii[q + xx] + run; }
+        for (let xx = C1; xx < SP; xx++) ii[r + xx] = ii[q + xx] + run;
+      }
+      return ii;
+    };
+    const rect = (ii, cy, cx, dx0, dx1, dy0, dy1) => {
+      const y0 = cy + dy0 + M, y1 = cy + dy1 + M, x0 = cx + dx0 + M, x1 = cx + dx1 + M;
+      return (ii[y1 * SP + x1] - ii[y0 * SP + x1] - ii[y1 * SP + x0] + ii[y0 * SP + x0]) / ((dx1 - dx0) * (dy1 - dy0));
+    };
+    const cand = [];   // 候選中心：針身範圍幾乎都是零件的位置
+    for (let k = 0; k < nA; k++) {
+      rotate(F, k);
+      const Fii = integral(rot);
+      const cy = [], cx = [];
+      for (let yy = 0; yy < S; yy++) for (let xx = 0; xx < S; xx++) {
+        if (rot[yy * S + xx] && rect(Fii, yy, xx, -a, a, -b, b) >= p.fg_t) { cy.push(yy); cx.push(xx); }
+      }
+      cand.push({ cy, cx });
+    }
+    const U = F.slice();   // 還沒被解釋的部分
+    let rods = [];
+    for (let it = 0; it < 300; it++) {
+      let best = null;
+      for (let k = 0; k < nA; k++) {
+        const { cy, cx } = cand[k];
+        if (!cy.length) continue;
+        if (!rotate(U, k)) continue;
+        const Uii = integral(rot);
+        let bk = null;
+        for (let j = 0; j < cy.length; j++) {
+          const yy = cy[j], xx = cx[j];
+          const inU = rect(Uii, yy, xx, -a, a, -b, b);
+          if (inU < p.new_t) continue;
+          const side = Math.min(rect(Uii, yy, xx, -fl, fl, -f1, -f0), rect(Uii, yy, xx, -fl, fl, f0, f1));
+          if (side > p.side_t) continue;
+          const end = Math.min(rect(Uii, yy, xx, -c1, -c0, -b, b), rect(Uii, yy, xx, c0, c1, -b, b));
+          if (end > p.end_t) continue;
+          const sc = inU - 0.3 * side - 0.2 * end;
+          if (!bk || sc > bk[0]) bk = [sc, xx, yy, inU];
+        }
+        if (bk && (!best || bk[0] > best[0])) best = [bk[0], k, bk[1], bk[2], bk[3]];
+      }
+      if (!best) break;
+      const [, k, qx, qy, newf] = best;
+      const t = angles[k] * DEG, du = qx - S / 2, dv = qy - S / 2;
+      const px = w / 2 + du * Math.cos(t) - dv * Math.sin(t);
+      const py = h / 2 + du * Math.sin(t) + dv * Math.cos(t);
+      const fp = footprint(w, h, px, py, angles[k], L, W * p.erase_wid);
+      for (let i = 0; i < U.length; i++) if (fp[i]) U[i] = 0;
+      rods.push({ x: px, y: py, angle: angles[k], new: newf });
+    }
+    let Fsum = 0;
+    for (let i = 0; i < F.length; i++) Fsum += F[i];
+    const stats = (rs) => {
+      const fps = rs.map(r => footprint(w, h, r.x, r.y, r.angle, L, W * p.fp_wid));
+      const cover = new Uint8Array(w * h);
+      for (const fp of fps) for (let i = 0; i < fp.length; i++) cover[i] += fp[i];
+      const uniq = [], ovl = [];
+      for (const fp of fps) {
+        let u = 0, o = 0, n = 0;
+        for (let i = 0; i < fp.length; i++) {
+          if (!fp[i]) continue;
+          n++;
+          if (cover[i] === 1 && F[i]) u++;
+          if (cover[i] >= 2) o++;
+        }
+        uniq.push(u / A1); ovl.push(o / Math.max(1, n));
+      }
+      let res = 0;
+      for (let i = 0; i < F.length; i++) if (F[i] && !cover[i]) res++;
+      return { uniq, ovl, resid: res / A1 };
+    };
+    const raw = rods.length;
+    while (rods.length) {   // 刪掉多餘的：幾乎沒有自己部分的那根
+      const { uniq } = stats(rods);
+      let k = 0;
+      for (let i = 1; i < uniq.length; i++) if (uniq[i] < uniq[k]) k = i;
+      if (uniq[k] < p.prune_t) { rods.splice(k, 1); continue; }
+      break;
+    }
+    let q;
+    if (rods.length) {
+      const { uniq, ovl, resid } = stats(rods);
+      const exact = new Uint8Array(w * h);
+      for (const r of rods) { const fp = footprint(w, h, r.x, r.y, r.angle, L, W); for (let i = 0; i < fp.length; i++) exact[i] |= fp[i]; }
+      let miss = 0;
+      for (let i = 0; i < F.length; i++) if (F[i] && !exact[i]) miss++;
+      q = { resid, min_unique: Math.min(...uniq), max_overlap: Math.max(...ovl), miss: miss / A1, area_gap: Fsum / A1 - rods.length };
+    } else {
+      q = { resid: Fsum / A1, min_unique: 0, max_overlap: 0, miss: 9, area_gap: 9 };
+    }
+    q.uncertain = !rods.length || q.resid > p.resid_t || q.min_unique < p.unique_t || q.max_overlap > p.overlap_t ||
+      q.miss > p.miss_t || q.area_gap > p.area_t + p.area_t_per * rods.length;
+    return { rods, raw, q };
+  }
+  // 依面積縮小（像 OpenCV 的 INTER_AREA），再以 0.5 為界轉回 0/1
+  function areaWeights(src, dst) {
+    const scale = src / dst, out = [];
+    for (let d = 0; d < dst; d++) {
+      const f1 = d * scale, f2 = f1 + scale;
+      let s1 = Math.ceil(f1), s2 = Math.floor(f2);
+      const cell = Math.min(scale, src - f1);
+      s2 = Math.min(s2, src - 1);
+      s1 = Math.min(s1, s2);
+      const ws = [];
+      if (s1 - f1 > 1e-3) ws.push([s1 - 1, (s1 - f1) / cell]);
+      for (let s = s1; s < s2; s++) ws.push([s, 1 / cell]);
+      if (f2 - s2 > 1e-3) ws.push([s2, Math.min(Math.min(f2 - s2, 1), cell) / cell]);
+      out.push(ws);
+    }
+    return out;
+  }
+  function downscale(F, w, h, cw, ch) {
+    const wx = areaWeights(w, cw), wy = areaWeights(h, ch);
+    const tmp = new Float32Array(h * cw);
+    for (let y = 0; y < h; y++) for (let x = 0; x < cw; x++) {
+      let s = 0;
+      for (const [sx, wt] of wx[x]) s += F[y * w + sx] * wt;
+      tmp[y * cw + x] = s;
+    }
+    const out = new Uint8Array(cw * ch);
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+      let s = 0;
+      for (const [sy, wt] of wy[y]) s += tmp[sy * cw + x] * wt;
+      out[y * cw + x] = s >= 0.5 - 1e-6 ? 1 : 0;
+    }
+    return out;
+  }
+  return { P, rint, fitCluster, downscale };
+})();
+
+let geoSpent = 0;   // 這一次 classify 已經花在幾何拆堆的時間（毫秒）
+// 結果依「單顆基準」存起來；基準沒變就不重算（點選、加減數量都很快）
+function geoKey() { return S.profile && S.U ? S.profile.L.toFixed(2) + '/' + S.U.toFixed(1) : ''; }
+function geoGet(c) { const k = geoKey(), g = k && c.geos ? c.geos.get(k) : null; return g && !g.skip ? g : null; }
+function geoFit(c) {
+  const key = geoKey();
+  if (!key) return null;
+  if (!c.geos) c.geos = new Map();
+  let g = c.geos.get(key);
+  if (g) return g.skip ? null : g;
+  if (c.ratio > GEO_MAX_PCS) { c.geos.set(key, { skip: 'big' }); return null; }
+  if (geoSpent > GEO_BUDGET_MS) { c.geos.set(key, { skip: 'time' }); return null; }
+  const t0 = performance.now();
+  try { g = geoRun(c); } catch (e) { console.warn('幾何拆堆失敗', e); g = { skip: 'error' }; }
+  g.ms = performance.now() - t0; geoSpent += g.ms;
+  c.geos.set(key, g);
+  return g.skip ? null : g;
+}
+function geoRun(c) {
+  const P = GEO.P, Lp = Math.max(3, S.profile.L - 1), A1 = S.U, Wp = A1 / Lp;   // 寬度用「面積 ÷ 長度」的平均寬
+  const sc = Math.min(1, P.work_w / Wp), pad = P.pad_px, W = S.img.w, Lb = S.labels;
+  const cw = c.w + 2 * pad, ch = c.h + 2 * pad, crop = new Uint8Array(cw * ch);
+  let cropSum = 0;
+  for (let y = 0; y < c.h; y++) {
+    const row = (c.y + y) * W + c.x, o = (y + pad) * cw + pad;
+    for (let x = 0; x < c.w; x++) if (Lb[row + x] === c.id) { crop[o + x] = 1; cropSum++; }
+  }
+  let F = crop, fw = cw, fh = ch;
+  if (sc < 1) { fw = Math.max(1, GEO.rint(cw * sc)); fh = Math.max(1, GEO.rint(ch * sc)); F = GEO.downscale(crop, cw, ch, fw, fh); }
+  let Fs = 0;
+  for (let i = 0; i < F.length; i++) Fs += F[i];
+  const A1loc = A1 * Fs / Math.max(1, cropSum);   // 縮小後一根的面積（和這塊縮小後的面積同一個單位）
+  const { rods, q } = GEO.fitCluster(F, fw, fh, Lp * sc, Wp * sc, A1loc, P);
+  const kx = cw / fw, ky = ch / fh;
+  const out = rods.map(r => ({ x: (r.x + 0.5) * kx - 0.5 + c.x - pad, y: (r.y + 0.5) * ky - 0.5 + c.y - pad, a: r.angle }));
+  let why = '';
+  if (!out.length) why = '擺不出任何一根';
+  else if (out.length === 1) why = '只擺得出 1 根，形狀卻不像單顆';
+  else if (q.resid > P.resid_t || q.miss > P.miss_t) why = '還有一部分對不上任何一根';
+  else if (q.min_unique < P.unique_t) why = '有一根大部分被別根蓋住';
+  else if (q.max_overlap > P.overlap_t) why = '有幾根疊得太多';
+  else if (q.area_gap > P.area_t + P.area_t_per * out.length) why = '面積比擺出的根數還多';
+  else if (q.uncertain) why = '形狀對不上';
+  return { n: out.length, sure: !why, why, rods: out, Lp, Wp, q };
+}
+function geoSkipText(c) {
+  const k = geoKey(), g = k && c.geos ? c.geos.get(k) : null;
+  if (!g || !g.skip) return '';
+  return g.skip === 'big' ? '；超過 ' + GEO_MAX_PCS + ' 顆的大堆沒有做幾何拆堆，請撥開再拍'
+    : g.skip === 'time' ? '；這張照片的幾何拆堆時間用完，這堆沒拆' : '；幾何拆堆失敗，改用面積估計';
+}
+function geoTime() { let t = 0; const k = geoKey(); if (k) for (const c of S.comps.slice(1)) { const g = c.geos && c.geos.get(k); if (g && g.ms) t += g.ms; } return t; }
+// 畫出幾何拆堆找到的每一根（白線）；只畫目前由程式自動判斷的堆（手動改過的不畫）
+function drawRods(ctx, ox, oy, k, onlyId) {
+  ctx.save(); ctx.lineCap = 'round';
+  for (const c of S.comps.slice(1)) {
+    if (c.cls !== 'cluster' || (onlyId && c.id !== onlyId)) continue;
+    const g = geoGet(c);
+    if (!g || !g.rods.length) continue;
+    const half = g.Lp * 0.46, lw = Math.min(6, Math.max(1.5, g.Wp * 0.25 * k));
+    for (const r of g.rods) {
+      const t = r.a * Math.PI / 180, dx = Math.cos(t) * half, dy = Math.sin(t) * half;
+      const x0 = (r.x - dx - ox) * k, y0 = (r.y - dy - oy) * k, x1 = (r.x + dx - ox) * k, y1 = (r.y + dy - oy) * k;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = lw + 2; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.strokeStyle = '#fff'; ctx.lineWidth = lw; ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+/* ===== 幾何拆堆結束 ===== */
 
 /* ===== 畫面 ===== */
 const COLORS = {
-  single: [22, 163, 74, 150], cluster: [234, 88, 12, 165], manual: [37, 99, 235, 165], ignored: [120, 120, 120, 110]
+  single: [22, 163, 74, 150], cluster: [234, 88, 12, 165], manual: [37, 99, 235, 165], ignored: [120, 120, 120, 110],
+  geo: [8, 145, 178, 165]   // V3.9：幾何已拆開的堆（青綠色）
 };
+function tintOf(c){return c.cls==='cluster'&&c.geoSure?'geo':c.cls;}
 
 // 決定畫面要顯示的範圍：預設只放大有零件的區域，比較好看、好點
 function computeView() {
@@ -600,7 +931,7 @@ function render() {
   const ctx = view.getContext('2d');
   const out = ctx.createImageData(V.w, V.h), o = out.data;
   const n = S.comps.length, col = new Uint8ClampedArray(n * 4);
-  for (let i = 1; i < n; i++) col.set(COLORS[S.comps[i].cls], i * 4);
+  for (let i = 1; i < n; i++) col.set(COLORS[tintOf(S.comps[i])], i * 4);
   const L = S.labels;
   for (let yy = 0, q = 0; yy < V.h; yy++) {
     let p = (V.y + yy) * W + V.x;
@@ -614,6 +945,7 @@ function render() {
     }
   }
   ctx.putImageData(out, 0, 0);
+  if (!S.raw) drawRods(ctx, V.x, V.y, 1);   // V3.9：幾何拆堆找到的每一根（白線）
 
   // 字的大小跟著畫面縮放，手機上才看得清楚
   const k = V.w / Math.max(240, view.clientWidth || 340);
@@ -626,10 +958,10 @@ function render() {
     const c = S.comps[i];
     if(c.count<=0)continue;
     if(c.cls==='single'){++seq;if(!S.showNums)continue;}
-    const txt=c.cls==='single' ? String(seq) : c.cls==='cluster' ? '≈'+c.count+(c.unsure?'?':'') : 'M:'+c.count;
+    const txt=c.cls==='single' ? String(seq) : c.cls==='cluster' ? (c.geoSure ? c.count+'✓' : '≈'+c.count+(c.unsure?'?':'')) : 'M:'+c.count;
     const tx = Math.min(V.w - fs, Math.max(fs, c.x + c.w - V.x + fs * 0.8)), ty = Math.min(V.h - fs, Math.max(fs, c.cy - V.y));
     ctx.lineWidth = Math.max(3, fs / 4); ctx.strokeStyle = '#fff'; ctx.strokeText(txt, tx, ty);
-    ctx.fillStyle = c.cls === 'cluster' ? (c.unsure?'#b91c1c':'#c2410c') : c.cls==='single'?'#166534':'#1d4ed8'; ctx.fillText(txt, tx, ty);
+    ctx.fillStyle = c.cls === 'cluster' ? (c.geoSure?'#155e75':c.unsure?'#b91c1c':'#c2410c') : c.cls==='single'?'#166534':'#1d4ed8'; ctx.fillText(txt, tx, ty);
   }
   if(!S.raw)S.manualParts.forEach((p,i)=>{
     const x=p.x-V.x,y=p.y-V.y;ctx.beginPath();ctx.arc(x,y,Math.max(5,fs*.65),0,Math.PI*2);ctx.fillStyle='#2563eb';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#fff';ctx.fillText('+'+(i+1),x,y);
@@ -645,11 +977,12 @@ function render() {
 }
 
 // 統計：單顆幾個、黏在一起幾堆（估計幾顆）、手動修改幾塊
-function countStats(){let singles=0,clusters=0,clusterSum=0,manual=0,unsure=0,dlo=0,dhi=0;for(const c of S.comps.slice(1)){if(c.cls==='single')singles++;else if(c.cls==='cluster'){clusters++;clusterSum+=c.count;if(c.unsure){unsure++;dlo+=c.lo-c.count;dhi+=c.hi-c.count;}}else if(c.cls==='manual')manual++;}return{singles,clusters,clusterSum,manual,unsure,lo:S.total+dlo,hi:S.total+dhi};}
+// V3.9：clusters／clusterSum 只算「還要人看的堆」；幾何已確定的堆另外算在 geo／geoSum
+function countStats(){let singles=0,clusters=0,clusterSum=0,manual=0,unsure=0,dlo=0,dhi=0,geo=0,geoSum=0;for(const c of S.comps.slice(1)){if(c.cls==='single')singles++;else if(c.cls==='cluster'){if(c.geoSure){geo++;geoSum+=c.count;continue;}clusters++;clusterSum+=c.count;if(c.unsure){unsure++;dlo+=c.lo-c.count;dhi+=c.hi-c.count;}}else if(c.cls==='manual')manual++;}return{singles,clusters,clusterSum,manual,unsure,lo:S.total+dlo,hi:S.total+dhi,geo,geoSum};}
 
-// 逐堆檢查：還沒確認的「黏在一起」區塊，標「?」的優先，再從大堆到小堆
+// 逐堆檢查：還沒確認的「黏在一起」區塊，標「?」的優先，再從大堆到小堆（幾何已確定的不排進來，仍可點開抽查）
 function pileQueue(){
-  return S.comps.slice(1).filter(c=>c.cls==='cluster').sort((a,b)=>(b.unsure-a.unsure)||(b.area-a.area)).map(c=>c.id);
+  return S.comps.slice(1).filter(c=>c.cls==='cluster'&&!c.geoSure).sort((a,b)=>(b.unsure-a.unsure)||(b.area-a.area)).map(c=>c.id);
 }
 function gotoNextPile(){
   const q=pileQueue();
@@ -658,15 +991,15 @@ function gotoNextPile(){
   S.lastPile=next;openSheet(next);
 }
 function updateSummary(){
-  const {singles,clusters,clusterSum,manual,unsure,lo,hi}=countStats();$('totalNum').textContent=S.total;
+  const {singles,clusters,clusterSum,manual,unsure,lo,hi,geo,geoSum}=countStats();$('totalNum').textContent=S.total;
   $('nextPileBtn').hidden=!clusters;$('nextPileBtn').textContent='下一個待覆核區（剩 '+clusters+' 堆）';
   $('sheetNextBtn').textContent=clusters?'下一堆 ›（剩 '+clusters+'）':'下一堆 ›';
   const badge=$('badge');badge.hidden=false;badge.className='badge '+(S.reviewed?'ok':'est');
-  badge.textContent=S.reviewed?'✓ 操作者已覆核（非系統保證）':clusters?'⚠ 含 '+clusterSum+' PCS 估計'+(unsure?'（'+unsure+' 堆不確定）':'')+'，尚未覆核':'自動辨識完成，尚未覆核';
+  badge.textContent=S.reviewed?'✓ 操作者已覆核（非系統保證）':clusters?'⚠ 含 '+clusterSum+' PCS 估計'+(unsure?'（'+unsure+' 堆不確定）':'')+'，尚未覆核':'自動辨識完成'+(geo?'（'+geo+' 堆由幾何拆開）':'')+'，尚未覆核';
   $('totalBox').classList.toggle('est',!S.reviewed);
-  $('summary').textContent='單顆候選 '+singles+'・待覆核 '+clusters+' 區（估 '+clusterSum+'）・人工修改 '+manual+' 區・人工補入 '+S.manualParts.length+' PCS'+(unsure?'・總數可能 '+lo+'～'+hi:'');
+  $('summary').textContent='單顆候選 '+singles+(geo?'・幾何拆開 '+geo+' 堆（'+geoSum+' PCS）':'')+'・待覆核 '+clusters+' 區（估 '+clusterSum+'）・人工修改 '+manual+' 區・人工補入 '+S.manualParts.length+' PCS'+(unsure?'・總數可能 '+lo+'～'+hi:'');
   const modeTxt='辨識：'+(S.useMode==='pin'?'金色模式':'通用模式')+(S.mode==='auto'?'（'+S.autoReason+'）':'（手動選擇）')+'・';
-  $('info').textContent=modeTxt+(S.U?'單顆基準 '+Math.round(S.U)+' px²（'+(S.Umanual?'人工':'自動，'+S.refCount+' 個候選')+'）'+(S.profile?'・長 '+S.profile.L.toFixed(1)+' px／寬 '+S.profile.W.toFixed(1)+' px':'')+'・門檻 '+S.T:'沒有可靠的單顆基準');
+  $('info').textContent=modeTxt+(S.U?'單顆基準 '+Math.round(S.U)+' px²（'+(S.Umanual?'人工':'自動，'+S.refCount+' 個候選')+'）'+(S.profile?'・長 '+S.profile.L.toFixed(1)+' px／寬 '+S.profile.W.toFixed(1)+' px':'')+'・門檻 '+S.T+(S.geoMs>=50?'・幾何拆堆 '+(S.geoMs/1000).toFixed(1)+' 秒':''):'沒有可靠的單顆基準');
   const warns=[];
   if(!S.U)warns.push(S.useMode==='pin'&&S.mode==='pin'?'金色模式沒有找到零件。如果零件不是金色，或用了底光板，請把「辨識模式」改成「自動判斷」或「通用」。':'沒有找到可靠零件基準，請確認模式、背景、光線或門檻。');
   else if(S.refCount<3&&!S.Umanual)warns.push('基準樣本不足，請點選一顆獨立零件建立人工基準。');
@@ -674,6 +1007,7 @@ function updateSummary(){
   const offColor=S.comps.slice(1).filter(c=>!(c.border&&S.ignoreBorder)&&S.U&&c.area>=.5*S.U&&!colorOk(c)).length;S.offColorN=offColor;
   if(offColor)warns.push('有 '+offColor+' 塊顏色和零件不同，沒有計算（灰色）。如果其實是零件，請點它修改數量。');
   if(clusters)warns.push('有 '+clusters+' 堆黏在一起，數字是估計的'+(unsure?'；其中 '+unsure+' 堆（圖上標「?」）可能差 1 顆以上，請優先點開自己數，或撥開再拍':'')+'。完全被壓住的零件，單張照片看不到。');
+  else if(geo)warns.push('黏在一起的 '+geo+' 堆已由幾何逐根擺出（圖上白線），可點開抽查。完全被壓住的零件，單張照片看不到。');
   const edgePart=c=>{if(!(c.border&&c.area>=.3*S.U&&c.area<=1.6*S.U&&colorOk(c)))return false;if(!S.profile)return true;geometry(c);return !!c.W&&c.W<=1.6*S.profile.W&&c.L<=1.2*S.profile.L;};   // 被邊緣切到的零件不會比一顆長
   S.edgeN=S.ignoreBorder&&S.U?S.comps.slice(1).filter(edgePart).length:0;
   if(S.edgeN)warns.push('照片邊緣有像零件的東西被排除（只拍到一部分），請把零件移離邊緣再拍，或查看原圖。');
@@ -717,8 +1051,10 @@ async function processFile(file){
     if(S.diff){S.diff.delete();S.diff=null;}
     const r=computeDiff(imgData);S.diff=r.diff;S.chroma=r.chroma;S.warm=r.warm;
     S.autoT=Math.min(200,Math.max(MIN_THRESHOLD,Math.round(r.otsu)));S.T=S.autoT;S.manualT=false;updateThrUI();
-    S.photoId=id;S.accIndex=null;decideMode(S.T);segment(S.T);estimateUnit();classify();S.initialTotal=S.total;S.elapsed=(performance.now()-t0)/1000;computeView();
-    $('resultCard').hidden=false;setBusy(false);render();setStatus('完成。'+(S.useMode==='pin'?'金色模式':'通用模式')+'，'+S.img.w+'×'+S.img.h+'，'+S.elapsed.toFixed(2)+' 秒（含讀圖）');autoAi();
+    S.photoId=id;S.accIndex=null;decideMode(S.T);segment(S.T);estimateUnit();
+    setStatus('幾何拆堆中…（黏在一起的堆越多，要算越久）');await new Promise(r=>setTimeout(r,30));if(job!==S.job)return;
+    classify();S.initialTotal=S.total;S.initialV38=S.v38Auto;S.elapsed=(performance.now()-t0)/1000;computeView();
+    $('resultCard').hidden=false;setBusy(false);render();setStatus('完成。'+(S.useMode==='pin'?'金色模式':'通用模式')+'，'+S.img.w+'×'+S.img.h+'，'+S.elapsed.toFixed(2)+' 秒（含讀圖'+(S.geoMs>=50?'、幾何拆堆 '+(S.geoMs/1000).toFixed(1)+' 秒':'')+'）');autoAi();
   }catch(e){console.error(e);S.img=null;S.labels=null;S.photoId=null;
     setStatus('處理失敗：'+(e&&e.name==='NotReadableError'?'手機不允許讀取這張照片。請再選一次；如果還是不行，先存到相簿，再用「選照片」選。':(e.message||e)),true);}
   finally{if(job===S.job){setBusy(false);if(!S.img)$('useCur').disabled=true;}}
@@ -742,7 +1078,7 @@ async function onFilePicked(ev) {
 function rerunThreshold(){
   if(!S.diff||!S.img||S.busy)return;
   if(!allowReprocess()){S.T=S.appliedT;S.manualT=S.T!==S.autoT;updateThrUI();return;}
-  const t0=performance.now();clearEdits();segment(S.T);estimateUnit();classify();S.initialTotal=S.total;S.elapsed=(performance.now()-t0)/1000;computeView();render();
+  const t0=performance.now();clearEdits();segment(S.T);estimateUnit();classify();S.initialTotal=S.total;S.initialV38=S.v38Auto;S.elapsed=(performance.now()-t0)/1000;computeView();render();
 }
 
 function updateThrUI() {
@@ -788,6 +1124,7 @@ function drawPile(){
   tctx.putImageData(id,0,0);
   const cv2=$('pileCv');cv2.width=Math.round(cw*k);cv2.height=Math.round(ch*k);const ctx=cv2.getContext('2d');
   ctx.imageSmoothingEnabled=true;ctx.drawImage(tmp,0,0,cv2.width,cv2.height);
+  if(c.cls==='cluster')drawRods(ctx,x0,y0,k,c.id);   // V3.9：幾何找到的每一根
   const r=Math.max(9,(S.profile?S.profile.W:8)*k*.45),fs=Math.round(r*1.1);S.pileView.r=r;
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+fs+'px sans-serif';
   S.marks.forEach((pt,i)=>{const X=(pt.x-x0)*k,Y=(pt.y-y0)*k;ctx.beginPath();ctx.arc(X,Y,r,0,Math.PI*2);ctx.fillStyle='rgba(37,99,235,.85)';ctx.fill();
@@ -803,6 +1140,7 @@ function fillSheet() {
   $('sheetCount').textContent = c.count;
   $('sheetTitle').textContent = c.cls === 'manual' ? '這一塊：手動設定 ' + c.count + ' 顆' : '這一塊：' + c.reason;
   $('sheetInfo').textContent = '面積 ' + c.area + ' 像素' + (S.U ? '（約一顆的 ' + c.ratio.toFixed(2) + ' 倍）' : '') +
+    (c.geoN ? '・幾何擺出 ' + c.geoN + ' 根（白線）' + (c.geoSure ? '，都對得上' : '，有地方對不上') : '') +
     (c.cls === 'manual' ? '・自動判斷是 ' + c.auto + ' 顆' : '');
   $('refBtn').disabled = c.area < minArea() || (S.ignoreBorder&&c.border);
   const an=S.ai?(S.ai.per.get(c.id)||0):null;
@@ -833,20 +1171,23 @@ function calc(){
   if(st<0||bt<0||!Number.isInteger(n)||n<=0||sw<=0||($('cBagW').value!==''&&bw<=0)){out.textContent='請輸入正整數樣本數量及有效重量；皮重不可為負，淨重須大於零。';return;}
   const unit=sw/n;out.innerHTML='單重：<b>'+unit.toPrecision(5)+'</b> g／PCS'+($('cBagW').value!==''?'<br>整袋估算：<b style="font-size:22px">'+Math.round(bw/unit).toLocaleString()+'</b> PCS':'')+(S.calcUnreviewed?'<br><span class="est-text">⚠ 樣本數量尚未人工覆核，整袋換算可能放大誤差。</span>':'');
 }
-function updateTest(){const v=$('truth').value,n=Number(v);$('testOut').textContent=v!==''&&Number.isInteger(n)&&n>=0?'自動 '+S.initialTotal+' PCS；目前 '+S.total+' PCS；'+(S.ai?'AI '+S.ai.n+' PCS；':'')+'實際 '+n+' PCS；差值 '+(S.total-n)+' PCS'+(n>0?'；絕對數量誤差率 '+(Math.abs(S.total-n)/n*100).toFixed(2)+'%':''):'輸入實際清點數量，即可比較誤差。';}
+function updateTest(){const v=$('truth').value,n=Number(v);$('testOut').textContent=v!==''&&Number.isInteger(n)&&n>=0?'自動：新版 '+S.initialTotal+'／舊版 '+S.initialV38+' PCS；目前 '+S.total+' PCS；'+(S.ai?'AI '+S.ai.n+' PCS；':'')+'實際 '+n+' PCS；差值 '+(S.total-n)+' PCS'+(n>0?'；絕對數量誤差率 '+(Math.abs(S.total-n)/n*100).toFixed(2)+'%':''):'輸入實際清點數量，即可比較誤差。';}
 function loadTests(){try{const a=JSON.parse(localStorage.getItem(TEST_KEY)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}}
-function testCountUI(){$('testExport').textContent='下載測試 CSV（'+S.tests.length+' 筆）';}
+function testCountUI(){$('testExport').textContent='下載測試 CSV（'+S.tests.length+' 筆）';renderCmp();}
 // 一筆測試紀錄：除了總數，也記下誤差可能出在哪裡（單顆、黏在一起的堆、AI），方便之後分析
 function testRecord(n){
   const st=countStats(),A=S.ai,cs=S.comps.slice(1),an=id=>A?(A.per.get(id)||0):0;
-  const r={version:VERSION,time:new Date().toISOString(),file:S.fileName,photo:S.photoId,note:$('testNote').value.trim(),
+  const r={no:S.tests.length+1,part:partType().label,version:VERSION,time:new Date().toISOString(),file:S.fileName,photo:S.photoId,note:$('testNote').value.trim(),
     mode:(S.mode==='auto'?'auto-':'')+S.useMode,threshold:S.T,width:S.img.w,height:S.img.h,
     actual:n,automatic:S.initialTotal,final:S.total,delta:S.total-n,error:n?Math.abs(S.total-n)/n*100:null,reviewed:S.reviewed,seconds:S.elapsed,
     singles:st.singles,piles:st.clusters,pile_est:st.clusterSum,unsure:st.unsure,range_lo:st.lo,range_hi:st.hi,manual:st.manual,added:S.manualParts.length,
+    geo_piles:st.geo,geo_pcs:st.geoSum,geo_unsure:cs.filter(c=>c.cls==='cluster'&&c.geoN&&!c.geoSure).length,geo_ms:Math.round(S.geoMs||0),v38_auto:S.initialV38,
     unit_px:S.U?Math.round(S.U):'',pin_len:S.profile?+S.profile.L.toFixed(1):'',pin_wid:S.profile?+S.profile.W.toFixed(1):'',ref_n:S.refCount,off_color:S.offColorN,edge_cut:S.edgeN,
     ai:A?A.n:'',ai_delta:A?A.n-n:'',ai_first:A?A.firstN:'',ai_merged:A?[...A.merged.values()].reduce((a,b)=>a+b,0):'',ai_calls:A?A.calls:''};
   if(A){
     r.ai_apply=S.total+aiPileIds().reduce((s,id)=>s+an(id)-S.comps[id].count,0);r.ai_apply_delta=r.ai_apply-n;   // 按「堆採用 AI 數量」後會變成幾顆
+    // V3.9.1「新版＋AI」：單顆、幾何確定的堆照新版；待確認的堆改用 AI 的數量（AI 沒找到的堆不改）；全部用自動結果，不含人工修正
+    r.ai_mix=cs.reduce((s,c)=>s+(c.autoCls==='cluster'&&!c.geoSure&&an(c.id)>0?an(c.id):(c.auto||0)),0);
     r.ai_outside=A.outside;r.ai_diff=aiDiffs().length;
     r.ai_single_miss=cs.filter(c=>c.cls==='single'&&an(c.id)===0).length;r.ai_single_extra=cs.filter(c=>c.cls==='single'&&an(c.id)>1).length;
     r.ai_zoomed=A.zoomIds?A.zoomIds.size:0;r.ai_zoom_changed=[...(A.zoomIds||[])].filter(id=>(A.first&&A.first.get(id)||0)!==an(id)).length;
@@ -854,15 +1195,61 @@ function testRecord(n){
   }
   // 每一堆：本頁數量（? = 不確定，M = 手動改過）/ AI 數量（面積是一顆的幾倍）
   r.pile_detail=cs.filter(c=>c.cls==='cluster'||c.cls==='manual').sort((a,b)=>b.area-a.area)
-    .map(c=>(c.cls==='manual'?'M':'')+c.count+(c.unsure?'?':'')+(A?'/'+an(c.id):'')+' ('+c.ratio.toFixed(1)+')').join(' ; ');
+    .map(c=>(c.cls==='manual'?'M':'')+c.count+(c.cls==='cluster'&&c.geoSure?'✓':'')+(c.unsure?'?':'')+(A?'/'+an(c.id):'')+' ('+c.ratio.toFixed(1)+')').join(' ; ');
   return r;
 }
 const TEST_COLS=['no','part','version','time','file','photo','note','mode','threshold','width','height','actual','automatic','final','delta','error','reviewed','seconds',
   'singles','piles','pile_est','unsure','range_lo','range_hi','manual','added','unit_px','pin_len','pin_wid','ref_n','off_color','edge_cut',
   'ai','ai_delta','ai_first','ai_merged','ai_calls','ai_apply','ai_apply_delta','ai_outside','ai_diff','ai_single_miss','ai_single_extra',
-  'ai_zoomed','ai_zoom_changed','ai_tiles','ai_max_raw','ai_prompt','ai_thr','ai_seconds','pile_detail'];
+  'ai_zoomed','ai_zoom_changed','ai_tiles','ai_max_raw','ai_prompt','ai_thr','ai_seconds','pile_detail',
+  'geo_piles','geo_pcs','geo_unsure','geo_ms','v38_auto','ai_mix'];   // V3.9 新增：幾何確定的堆數／顆數、幾何對不上的堆數、拆堆毫秒、V3.8.0 舊算法會算出的數量
 function downloadBlob(blob,name){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);}
 
+
+
+/* ===== 比較：舊版／新版／AI，哪一種最準（V3.9.1）===== */
+// 只用自動算出的數量（不含人工修正）。「新版＋AI」：單顆和幾何確定的堆照新版，待確認的堆改用 AI 的數量。
+const CMP_METHODS=[['old','舊版','V3.8：面積 ÷ 一顆'],['neu','新版','V3.9：幾何拆堆'],['ai','AI','SAM 3'],['mix','新版＋AI','待確認的堆用 AI 數']];
+function htmlEsc(t){return String(t).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+// 一筆紀錄 → 各方法的數字（V3.8.0 的紀錄只有舊版；V3.9 起有新版和重算的舊版）
+function cmpVals(r){
+  const num=v=>v===''||v==null||!isFinite(+v)?null:+v,p=String(r.version||'').split('.').map(Number),v39=p[0]>3||(p[0]===3&&p[1]>=9);
+  return {actual:num(r.actual),old:v39?num(r.v38_auto):num(r.automatic),neu:v39?num(r.automatic):null,ai:num(r.ai),mix:v39?num(r.ai_mix):null};
+}
+function cmpStats(rows,key){
+  const xs=rows.filter(r=>r[key]!==null);if(!xs.length)return null;
+  let ex=0,sum=0,pct=0,np=0,mx=0;
+  for(const r of xs){const d=Math.abs(r[key]-r.actual);if(!d)ex++;sum+=d;if(d>mx)mx=d;if(r.actual>0){pct+=d/r.actual;np++;}}
+  return {n:xs.length,ex,mae:sum/xs.length,pct:np?100*pct/np:null,mx};
+}
+function renderCmp(){
+  const card=$('cmpCard'),sel=$('cmpPart');
+  const all=S.tests.map(r=>Object.assign({part:r.part||'（沒填種類）',no:r.no},cmpVals(r))).filter(r=>r.actual!==null);
+  card.hidden=!all.length;if(!all.length)return;
+  const parts=[...new Set(all.map(r=>r.part))],cur=sel.value;
+  sel.innerHTML='<option value="">全部（'+all.length+' 筆）</option>'+parts.map(p=>'<option value="'+htmlEsc(p)+'">'+htmlEsc(p)+'（'+all.filter(r=>r.part===p).length+' 筆）</option>').join('');
+  sel.value=parts.includes(cur)?cur:'';
+  const rows=sel.value?all.filter(r=>r.part===sel.value):all;
+  const st=CMP_METHODS.map(([k,name,how])=>({k,name,how,s:cmpStats(rows,k)})).filter(m=>m.s);
+  // 公平比較：只用「每種方法都有數字」的同一批照片；湊不到 3 張，就先拿掉資料最少的方法
+  let use=st.filter(m=>m.s.n>=3),common=[];
+  while(use.length>=2){common=rows.filter(r=>use.every(m=>r[m.k]!==null));if(common.length>=3)break;use=use.slice().sort((a,b)=>b.s.n-a.s.n).slice(0,-1);}
+  let verdict;
+  if(use.length>=2&&common.length>=3){
+    const rank=use.map(m=>Object.assign({},m,{c:cmpStats(common,m.k)})).sort((a,b)=>a.c.mae-b.c.mae||b.c.ex-a.c.ex),best=rank[0];
+    st.forEach(m=>{m.best=m.k===best.k;});
+    verdict='<div class="cmp-v">同一批 <b>'+common.length+'</b> 張照片比較，目前最準：<b>'+best.name+'</b>（全對 '+best.c.ex+'／'+common.length+' 張，平均差 '+best.c.mae.toFixed(2)+' 顆）<br>'
+      +rank.map((m,i)=>(i+1)+'. '+m.name+' '+m.c.mae.toFixed(2)).join('　')+'（平均差幾顆，越小越準）'
+      +(common.length<10?'<br><span class="muted">張數還少，排名可能會變；每種零件建議測 10 張以上再下結論。</span>':'')+'</div>';
+  }else verdict='<div class="cmp-v">還不能排名：至少要有 3 張照片，同時有兩種以上方法的數字。</div>';
+  let h='<table class="cmp"><tr><th>方法</th><th>張數</th><th>全對</th><th>平均差</th><th>誤差率</th><th>最大差</th></tr>';
+  for(const m of st){const x=m.s;h+='<tr'+(m.best?' class="best"':'')+'><td>'+m.name+'<div class="muted">'+m.how+'</div></td><td>'+x.n+'</td><td>'+x.ex+'（'+Math.round(100*x.ex/x.n)+'%）</td><td>'+x.mae.toFixed(2)+'</td><td>'+(x.pct===null?'-':x.pct.toFixed(1)+'%')+'</td><td>'+x.mx+'</td></tr>';}
+  h+='</table>'+verdict;
+  const last=rows.slice(-10).reverse(),dd=(v,a)=>v===null?'-':v+(v===a?' ✓':'（'+(v>a?'+':'−')+Math.abs(v-a)+'）');
+  h+='<div class="muted" style="margin-top:8px">最近 '+last.length+' 筆（括號是和實際差幾顆）</div><ul class="cmp-list">'
+    +last.map(r=>'<li>'+(r.no?'#'+r.no+' ':'')+htmlEsc(r.part)+'　實際 <b>'+r.actual+'</b>｜舊 '+dd(r.old,r.actual)+'　新 '+dd(r.neu,r.actual)+'　AI '+dd(r.ai,r.actual)+(r.mix!==null?'　新＋AI '+dd(r.mix,r.actual):'')+'</li>').join('')+'</ul>';
+  $('cmpOut').innerHTML=h;
+}
 
 /* ===== AI 複查（Roboflow SAM 3）===== */
 // 金鑰只存在這支手機的 localStorage，不寫進程式碼。
@@ -972,8 +1359,8 @@ function aiDiffs(){
   S.comps.slice(1).forEach(c=>{if(c.count>0)ids.add(c.id);});
   return [...ids].filter(id=>{const c=S.comps[id];return c&&(S.ai.per.get(id)||0)!==c.count;}).sort((a,b)=>S.comps[b].area-S.comps[a].area);
 }
-// 「採用 AI」只改還沒處理過的黏在一起的堆；已手動修改的、不計的區塊都不動
-function aiPileIds(){return S.ai?aiDiffs().filter(id=>S.comps[id].cls==='cluster'&&(S.ai.per.get(id)||0)>0):[];}
+// 「採用 AI」只改還沒處理過的黏在一起的堆；已手動修改的、不計的、幾何已確定的區塊都不動（個別堆仍可在面板按「用 AI 數量」）
+function aiPileIds(){return S.ai?aiDiffs().filter(id=>S.comps[id].cls==='cluster'&&!S.comps[id].geoSure&&(S.ai.per.get(id)||0)>0):[];}
 function aiUI(){
   const A=S.ai,has=!!(A&&S.img);$('aiOut').hidden=!has;$('aiActs').hidden=!has;$('aiDotsBtn').hidden=!has;
   if(!has)return;
@@ -1132,32 +1519,36 @@ let sMode='cv',simplePending=false;
 function updateSimple(){
   if(!S.img||!S.labels){$('simpleCard').hidden=true;return;}
   $('simpleCard').hidden=false;
-  const o=rfLoad();
-  $('sCv').textContent=S.total;
-  $('sAi').textContent=S.aiBusy?'…':S.ai?S.ai.n:(o.key||o.gas?'-':'未設定');
-  $('sNote').textContent=partType().label+'・這筆存下來是 #'+(S.tests.length+1)+(S.aiBusy?'・AI 計算中，請稍等…':'');
+  const o=rfLoad(),tv=$('sTruth').value,truth=tv!==''&&Number.isInteger(+tv)&&+tv>=0?+tv:null;
+  // 一格：數字（沒有就顯示文字），填了實際就在下面寫差幾顆
+  const box=(id,val,txt)=>{const el=$(id),d=$(id+'D');el.textContent=val!==null?val:txt;el.classList.toggle('txt',val===null);
+    if(val===null||truth===null){d.textContent='';d.className='td';return;}
+    const k=val-truth;d.textContent=k?'差 '+(k>0?'+':'−')+Math.abs(k):'✓ 全對';d.className='td '+(k?'bad':'good');};
+  box('sOld',S.initialV38,'-');box('sCv',S.initialTotal,'-');
+  box('sAi',S.ai&&!S.aiBusy?S.ai.n:null,S.aiBusy?'…':(o.key||o.gas?'-':'未設定'));
+  $('sNote').textContent=partType().label+'・這筆存下來是 #'+(S.tests.length+1)+(S.total!==S.initialTotal?'・新版經人工修正後是 '+S.total:'')+(S.aiBusy?'・AI 計算中，請稍等…':'');
   $('sCsv').textContent='下載全部紀錄 CSV（'+S.tests.length+' 筆）';
   $('sToggle').disabled=!S.ai||S.aiBusy;
   if(!S.ai&&sMode==='ai')sMode='cv';
-  $('sToggle').textContent=sMode==='cv'?'看 AI 的圖':'看 OpenCV 的圖';
-  $('sWhich').textContent='目前：'+(sMode==='cv'?'OpenCV 的圖':'AI 的圖（紫色圈）');
+  $('sToggle').textContent=sMode==='cv'?'看 AI 的圖':'看新版的圖';
+  $('sWhich').textContent='目前：'+(sMode==='cv'?'新版的圖':'AI 的圖（紫色圈）');
 }
 function queueSimple(){if(simplePending)return;simplePending=true;requestAnimationFrame(()=>{simplePending=false;drawSimple();});}
 function drawSimple(){updateSimple();if(!S.img||!S.labels||$('simpleCard').hidden)return;const c=makeImg(sMode),v=$('sView');v.width=c.width;v.height=c.height;v.getContext('2d').drawImage(c,0,0);}
-// 整張圖：cv = OpenCV 標示（綠色單顆、橘色黏在一起的堆標數量）；ai = 原圖加 AI 找到的紫色圈
+// 整張圖：cv = OpenCV 標示（綠色單顆、青綠色幾何已拆開的堆＋白線、橘色黏在一起的堆標數量）；ai = 原圖加 AI 找到的紫色圈
 function makeImg(kind){
   const W=S.img.w,H=S.img.h,c=document.createElement('canvas');c.width=W;c.height=H;const ctx=c.getContext('2d');
   const out=ctx.createImageData(W,H),o=out.data,rgba=S.img.rgba,L=S.labels,n=S.comps.length,col=new Uint8ClampedArray(n*4);
-  if(kind==='cv')for(let i=1;i<n;i++)col.set(COLORS[S.comps[i].cls],i*4);
+  if(kind==='cv')for(let i=1;i<n;i++)col.set(COLORS[tintOf(S.comps[i])],i*4);
   for(let p=0,q=0;p<W*H;p++,q+=4){const l=kind==='cv'?L[p]:0;
     if(l){const j=l*4,a=col[j+3]/255,ia=1-a;o[q]=rgba[q]*ia+col[j]*a;o[q+1]=rgba[q+1]*ia+col[j+1]*a;o[q+2]=rgba[q+2]*ia+col[j+2]*a;}
     else{o[q]=rgba[q];o[q+1]=rgba[q+1];o[q+2]=rgba[q+2];}o[q+3]=255;}
-  ctx.putImageData(out,0,0);
+  ctx.putImageData(out,0,0);if(kind==='cv')drawRods(ctx,0,0,1);
   const fs=Math.max(16,Math.round(Math.max(W,H)/60));ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.font='bold '+fs+'px sans-serif';
   if(kind==='cv'){
     for(const c2 of S.comps.slice(1)){if(c2.count<=0||c2.cls==='single')continue;
-      const t=c2.cls==='cluster'?'≈'+c2.count+(c2.unsure?'?':''):'M:'+c2.count,x=Math.min(W-fs,c2.x+c2.w+fs*.8),y=Math.min(H-fs,Math.max(fs,c2.cy));
-      ctx.lineWidth=Math.max(3,fs/4);ctx.strokeStyle='#fff';ctx.strokeText(t,x,y);ctx.fillStyle=c2.cls==='cluster'?'#b91c1c':'#1d4ed8';ctx.fillText(t,x,y);}
+      const t=c2.cls==='cluster'?(c2.geoSure?c2.count+'✓':'≈'+c2.count+(c2.unsure?'?':'')):'M:'+c2.count,x=Math.min(W-fs,c2.x+c2.w+fs*.8),y=Math.min(H-fs,Math.max(fs,c2.cy));
+      ctx.lineWidth=Math.max(3,fs/4);ctx.strokeStyle='#fff';ctx.strokeText(t,x,y);ctx.fillStyle=c2.cls==='cluster'?(c2.geoSure?'#155e75':'#b91c1c'):'#1d4ed8';ctx.fillText(t,x,y);}
     S.manualParts.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,fs*.5,0,Math.PI*2);ctx.fillStyle='#2563eb';ctx.fill();});
   }else if(S.ai)aiDraw(ctx,0,0,1,Math.max(5,fs*.45));
   return c;
@@ -1171,9 +1562,9 @@ function simpleSave(){
   const rec=testRecord(n);rec.no=no;rec.part=t.label;rec.note=('#'+no+' '+rec.note).trim();
   S.tests.push(rec);testCountUI();try{localStorage.setItem(TEST_KEY,JSON.stringify(S.tests));}catch(e){toast('本機儲存失敗，請下載 CSV 保留紀錄');}
   const d=new Date(),p2=x=>String(x).padStart(2,'0'),when=d.getFullYear()+'/'+p2(d.getMonth()+1)+'/'+p2(d.getDate())+' '+p2(d.getHours())+':'+p2(d.getMinutes());
-  const imgs=[['OpenCV：'+S.total+' 顆',makeImg('cv')]];if(S.ai)imgs.push(['AI：'+S.ai.n+' 顆',makeImg('ai')]);
+  const imgs=[['新版：'+S.initialTotal+' 顆（舊版 '+S.initialV38+' 顆）'+(S.total!==S.initialTotal?'・人工修正後 '+S.total:''),makeImg('cv')]];if(S.ai)imgs.push(['AI：'+S.ai.n+' 顆',makeImg('ai')]);
   const sc=Math.min(1,1400/S.img.w),w=Math.round(S.img.w*sc),h=Math.round(S.img.h*sc);
-  const title='#'+no+' '+t.label+'　OpenCV '+S.total+'　AI '+(S.ai?S.ai.n:'-')+'　實際 '+n+'　'+when;
+  const title='#'+no+' '+t.label+'　舊版 '+S.initialV38+'　新版 '+S.initialTotal+'　AI '+(S.ai?S.ai.n:'-')+'　實際 '+n+'　'+when;
   const out=document.createElement('canvas'),ctx=out.getContext('2d');let fs=Math.round(w/26);ctx.font='bold '+fs+'px sans-serif';
   const tw=ctx.measureText(title).width;if(tw>w-fs)fs=Math.max(12,Math.floor(fs*(w-fs)/tw));
   const hh=Math.round(fs*2.2),lab=Math.round(fs*1.8);out.width=w;out.height=hh+imgs.length*(lab+h);
@@ -1187,6 +1578,8 @@ $('partType').onchange=()=>{const prev=localStorage.getItem(PT_KEY)||'gold_pin';
   savePartType();applyPartType();if(S.file&&S.cvReady&&S.img)processFile(S.file);else if(S.img)updateSimple();};
 $('sToggle').onclick=()=>{if(!S.ai)return;sMode=sMode==='cv'?'ai':'cv';updateSimple();drawSimple();};
 $('sSave').onclick=simpleSave;
+$('sTruth').addEventListener('input',updateSimple);   // 填實際數量時，馬上顯示各差幾顆
+$('cmpPart').onchange=renderCmp;
 $('sCsv').onclick=()=>$('testExport').click();
 try{const v=localStorage.getItem(PT_KEY);if(v&&PART_TYPES[v])$('partType').value=v;}catch(e){}
 applyPartType();
@@ -1210,7 +1603,7 @@ $('aiDotsBtn').onclick=()=>{S.aiShow=!S.aiShow;$('aiDotsBtn').textContent=S.aiSh
 $('aiNextBtn').onclick=()=>{const d=aiDiffs();if(!d.length)return;const i=d.indexOf(S.selected);openSheet(d[(i+1)%d.length]);};
 $('aiApplyBtn').onclick=()=>{if(!S.ai)return;const ids=aiPileIds();
   if(!ids.length){toast('沒有需要改的堆');return;}
-  if(!confirm('把 '+ids.length+' 堆改成 AI 的數量？（單顆、已手動修改、AI 沒找到的都不改；可按「復原上一步」）'))return;
+  if(!confirm('把 '+ids.length+' 堆改成 AI 的數量？（單顆、幾何已確定的堆、已手動修改、AI 沒找到的都不改；可按「復原上一步」）'))return;
   pushUndo();invalidate();ids.forEach(id=>S.overrides.set(id,S.ai.per.get(id)));classify();render();if(S.selected)fillSheet();toast('已採用 '+ids.length+' 堆');};
 $('aiZoomBtn').onclick=aiZoomOne;
 $('aiUseBtn').onclick=()=>{const c=S.comps[S.selected];if(c&&S.ai)setOverride(c.id,S.ai.per.get(c.id)||0);};
@@ -1257,7 +1650,7 @@ $('pileUse').onclick=()=>{const c=S.comps[S.selected];if(c&&S.marks.length){setO
 let thrTimer=null;
 $('thr').addEventListener('input',()=>{S.T=Number($('thr').value);S.manualT=true;updateThrUI();clearTimeout(thrTimer);thrTimer=setTimeout(rerunThreshold,300);});
 $('thrAuto').onclick=()=>{clearTimeout(thrTimer);S.T=S.autoT;S.manualT=false;updateThrUI();rerunThreshold();};
-$('ignBorder').onchange=()=>{S.ignoreBorder=$('ignBorder').checked;if(S.img){if(!allowReprocess()){$('ignBorder').checked=S.ignoreBorder=!S.ignoreBorder;return;}clearEdits();segment(S.T);estimateUnit();classify();S.initialTotal=S.total;computeView();render();}};
+$('ignBorder').onchange=()=>{S.ignoreBorder=$('ignBorder').checked;if(S.img){if(!allowReprocess()){$('ignBorder').checked=S.ignoreBorder=!S.ignoreBorder;return;}clearEdits();segment(S.T);estimateUnit();classify();S.initialTotal=S.total;S.initialV38=S.v38Auto;computeView();render();}};
 $('viewBtn').onclick=()=>{S.fullView=!S.fullView;$('viewBtn').textContent=S.fullView?'放大零件區':'看整張照片';if(S.img){computeView();render();}};
 $('resSel').onchange=()=>{const v=Number($('resSel').value);if(S.file&&S.img&&!allowReprocess()){$('resSel').value=S.maxDim;return;}clearTimeout(thrTimer);S.maxDim=v;if(S.file&&S.cvReady)processFile(S.file);};
 $('partMode').onchange=()=>{if(S.file&&S.img&&!allowReprocess()){$('partMode').value=S.mode;return;}clearTimeout(thrTimer);S.mode=$('partMode').value;{const t=partType();if(t.mode&&t.mode!==S.mode){$('partType').value='other';savePartType();}}if(S.file&&S.cvReady)processFile(S.file);};
