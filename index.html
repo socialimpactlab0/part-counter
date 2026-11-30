@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>零件拍照計數 V3.7.2</title>
+<title>零件拍照計數 V3.8.0</title>
 <style>
   :root {
     --bg: #f3f4f6; --card: #fff; --text: #111827; --muted: #6b7280; --line: #e5e7eb;
@@ -76,11 +76,18 @@
 .ai-box{margin-top:8px;padding:8px;border:1px dashed #a855f7;border-radius:10px}
 .ai-box #aiOut{margin-top:4px;line-height:1.5}
 #sheetAi{color:#7e22ce;font-weight:600;margin-top:4px}
+/* 簡單畫面：三個數字 */
+.trio{display:flex;gap:8px}
+.tri{flex:1;text-align:center;background:#f9fafb;border:1px solid var(--line);border-radius:12px;padding:8px 4px;min-width:0}
+.tl{font-size:15px;color:var(--muted);font-weight:700}
+.tn{font-size:34px;font-weight:800;line-height:1.25}
+.tn-in{width:100%;font-size:30px;font-weight:800;text-align:center;border:2px solid var(--primary);border-radius:10px;padding:0;margin-top:2px}
+canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:8px;background:#ddd}
 </style>
 </head>
 <body>
 <header>
-  <h1>零件拍照計數 V3.7.2</h1>
+  <h1>零件拍照計數 V3.8.0</h1>
   <p class="sub">拍一張照片，自動數零件。照片只在瀏覽器內運算，不會上傳。辨識結果須覆核。</p>
 </header>
 
@@ -92,11 +99,24 @@
       <label class="btn primary">📷 拍照<input id="camInput" type="file" accept="image/*" capture="environment" hidden></label>
       <label class="btn">🖼️ 選照片<input id="fileInput" type="file" accept="image/*" hidden></label>
     </div>
-    <div class="field"><label for="partMode">辨識模式</label><select id="partMode"><option value="auto" selected>自動判斷（建議）</option><option value="pin">金色零件（用顏色）</option><option value="general">通用（銀色、其他顏色、底光板）</option></select></div>
-    <div class="muted">自動判斷：金色零件用顏色辨識，不受陰影影響；銀色、其他顏色或用底光板時，改用亮度差異。</div>
+    <div class="field"><label for="partType">零件種類</label><select id="partType"><option value="gold_pin">金色針</option><option value="silver_pin">銀色針</option><option value="gold_ring">金色圓環</option><option value="other">其他（照進階設定）</option></select></div>
+    <div class="muted">先選零件種類再拍。OpenCV 的辨識方式和 AI 要找的東西會自動跟著換。</div>
   </section>
 
-  <section id="resultCard" class="card" hidden>
+  <section id="simpleCard" class="card" hidden>
+    <div class="trio">
+      <div class="tri"><div class="tl">OpenCV</div><div id="sCv" class="tn">-</div></div>
+      <div class="tri"><div class="tl">AI</div><div id="sAi" class="tn">-</div></div>
+      <div class="tri"><div class="tl">實際</div><input id="sTruth" class="tn-in" type="number" min="0" step="1" inputmode="numeric" placeholder="填"></div>
+    </div>
+    <div id="sNote" class="muted" style="margin-top:6px"></div>
+    <div class="btnrow"><button id="sToggle" class="btn small">看 AI 的圖</button><span id="sWhich" class="muted" style="align-self:center">目前：OpenCV 的圖</span></div>
+    <canvas id="sView"></canvas>
+    <div class="btnrow"><button id="sSave" class="btn primary">💾 存下這次結果</button></div>
+    <div class="btnrow"><button id="sCsv" class="btn small">下載全部紀錄 CSV（0 筆）</button></div>
+  </section>
+
+  <details id="resultCard" class="card" hidden><summary>詳細標示與修正（進階，平常不用打開）</summary>
     <div id="totalBox" class="total"><span id="totalNum">0</span><small>PCS</small></div>
     <div id="badge" class="badge" hidden></div>
     <div id="summary" class="summary"></div>
@@ -135,7 +155,7 @@
       <button id="addBtn" class="btn primary">＋ 加入累計</button>
       <button id="saveBtn" class="btn">下載標示圖</button>
     </div>
-  </section>
+  </details>
 
   <section class="card">
     <h2>累計（多張照片加總）</h2>
@@ -157,6 +177,8 @@
 
   <details class="card" id="advCard">
     <summary>進階設定</summary>
+    <div class="field"><label for="partMode">辨識模式</label><select id="partMode"><option value="auto" selected>自動判斷（建議）</option><option value="pin">金色零件（用顏色）</option><option value="general">通用（銀色、其他顏色、底光板）</option></select></div>
+    <div class="muted">平常由「零件種類」自動決定。在這裡改，零件種類會變成「其他」。</div>
     <div class="field" style="display:block">
       <div>門檻值：<b id="thrVal">-</b> <span id="thrMode" class="muted"></span>
         <button id="thrAuto" class="btn small" style="margin-left:6px">自動</button></div>
@@ -236,7 +258,7 @@ const PILE_ERR_PIN = 0.05;  // 金色模式：一堆的面積估計誤差約 5%
 const PILE_ERR_GEN = 0.08;  // 通用模式：有陰影，誤差約 8%
 const ACC_KEY = 'partcount.acc.v1'; // 相容原版累計
 const TEST_KEY = 'partcount.tests.v2';
-const VERSION = '3.7.2';    // 寫進測試紀錄，分析時分得出是哪一版測的
+const VERSION = '3.8.0';    // 寫進測試紀錄，分析時分得出是哪一版測的
 
 /* ===== 狀態 ===== */
 const S = {
@@ -619,7 +641,7 @@ function render() {
     ctx.save(); ctx.setLineDash([fs / 2, fs / 3]); ctx.lineWidth = Math.max(2, fs / 6); ctx.strokeStyle = '#1d4ed8';
     ctx.strokeRect(c.x - V.x - pad, c.y - V.y - pad, c.w + pad * 2, c.h + pad * 2); ctx.restore();
   }
-  updateSummary();aiUI();
+  updateSummary();aiUI();queueSimple();
 }
 
 // 統計：單顆幾個、黏在一起幾堆（估計幾顆）、手動修改幾塊
@@ -683,9 +705,9 @@ function setBusy(b){S.busy=b;['camInput','fileInput','partMode','resSel','thr','
 
 /* ===== 主流程 ===== */
 async function processFile(file){
-  if(S.busy)return;const job=++S.job,t0=performance.now();setBusy(true);$('resultCard').hidden=true;
+  if(S.busy)return;const job=++S.job,t0=performance.now();setBusy(true);$('resultCard').hidden=true;$('simpleCard').hidden=true;sMode='cv';
   S.labels=null;S.photoId=null;S.img=null;S.ai=null;S.full=null;aiUI();S.fullView=true;S.raw=false;$('viewBtn').textContent='放大零件區';$('rawBtn').textContent='顯示原圖';
-  clearEdits();S.selected=null;hideSheet();$('truth').value='';$('testNote').value='';
+  clearEdits();S.selected=null;hideSheet();$('truth').value='';$('testNote').value='';$('sTruth').value='';
   try{
     setStatus('計算中…');await new Promise(r=>setTimeout(r,30));
     const imgData=await decodeImage(file,S.maxDim);if(job!==S.job)return;
@@ -696,7 +718,7 @@ async function processFile(file){
     const r=computeDiff(imgData);S.diff=r.diff;S.chroma=r.chroma;S.warm=r.warm;
     S.autoT=Math.min(200,Math.max(MIN_THRESHOLD,Math.round(r.otsu)));S.T=S.autoT;S.manualT=false;updateThrUI();
     S.photoId=id;S.accIndex=null;decideMode(S.T);segment(S.T);estimateUnit();classify();S.initialTotal=S.total;S.elapsed=(performance.now()-t0)/1000;computeView();
-    $('resultCard').hidden=false;setBusy(false);render();setStatus('完成。'+(S.useMode==='pin'?'金色模式':'通用模式')+'，'+S.img.w+'×'+S.img.h+'，'+S.elapsed.toFixed(2)+' 秒（含讀圖）');
+    $('resultCard').hidden=false;setBusy(false);render();setStatus('完成。'+(S.useMode==='pin'?'金色模式':'通用模式')+'，'+S.img.w+'×'+S.img.h+'，'+S.elapsed.toFixed(2)+' 秒（含讀圖）');autoAi();
   }catch(e){console.error(e);S.img=null;S.labels=null;S.photoId=null;
     setStatus('處理失敗：'+(e&&e.name==='NotReadableError'?'手機不允許讀取這張照片。請再選一次；如果還是不行，先存到相簿，再用「選照片」選。':(e.message||e)),true);}
   finally{if(job===S.job){setBusy(false);if(!S.img)$('useCur').disabled=true;}}
@@ -835,7 +857,7 @@ function testRecord(n){
     .map(c=>(c.cls==='manual'?'M':'')+c.count+(c.unsure?'?':'')+(A?'/'+an(c.id):'')+' ('+c.ratio.toFixed(1)+')').join(' ; ');
   return r;
 }
-const TEST_COLS=['version','time','file','photo','note','mode','threshold','width','height','actual','automatic','final','delta','error','reviewed','seconds',
+const TEST_COLS=['no','part','version','time','file','photo','note','mode','threshold','width','height','actual','automatic','final','delta','error','reviewed','seconds',
   'singles','piles','pile_est','unsure','range_lo','range_hi','manual','added','unit_px','pin_len','pin_wid','ref_n','off_color','edge_cut',
   'ai','ai_delta','ai_first','ai_merged','ai_calls','ai_apply','ai_apply_delta','ai_outside','ai_diff','ai_single_miss','ai_single_extra',
   'ai_zoomed','ai_zoom_changed','ai_tiles','ai_max_raw','ai_prompt','ai_thr','ai_seconds','pile_detail'];
@@ -1043,7 +1065,7 @@ function aiCheckSetup(){
   const o=rfLoad();
   if(!o.key&&!o.gas){$('advCard').open=true;$('rfGas').focus();toast('請先在「進階設定」填 GAS 網址或金鑰');return null;}
   if(!o.ok){if(!confirm('這張照片會上傳到 Roboflow 做 AI 辨識。公司允許上傳嗎？（只問一次）'))return null;try{localStorage.setItem(RF_KEY,JSON.stringify({...o,ok:1}));}catch(e){}}
-  return o;
+  return {...o,prompt:partType().prompt||o.prompt};
 }
 function aiErr(e){console.error(e);alert('AI 複查失敗：'+(e.name==='AbortError'?'等太久沒有回應，請檢查網路後再試':e.message||e)+(e instanceof TypeError?'\n（可能是網路不通，或 GAS 網址錯誤）':''));}
 async function rfPost(body,key,useQuery){
@@ -1068,7 +1090,7 @@ async function rfCall(o,payload){
 }
 async function aiRun(){
   if(!S.img||S.busy||S.aiBusy)return;const o=aiCheckSetup();if(!o)return;
-  S.aiBusy=true;const btn=$('aiBtn');btn.disabled=true;btn.textContent='AI 辨識中…（約 5–30 秒）';const img=S.img,t0=performance.now();
+  S.aiBusy=true;updateSimple();const btn=$('aiBtn');btn.disabled=true;btn.textContent='AI 辨識中…（約 5–30 秒）';const img=S.img,t0=performance.now();
   try{
     const full=await loadFull(),tiles=aiTiles(aiRegion());
     let maxRaw=0;   // 單次最多找到幾個（接近 AI_CALL_CAP 表示可能沒數完）
@@ -1083,7 +1105,7 @@ async function aiRun(){
     S.ai.seconds=(performance.now()-t0)/1000;render();if(S.selected)fillSheet();
     toast('AI 完成：'+S.ai.n+' 顆（'+S.ai.seconds.toFixed(1)+' 秒）');
   }catch(e){aiErr(e);}
-  finally{S.aiBusy=false;btn.disabled=false;btn.textContent='AI 複查（SAM 3）';}
+  finally{S.aiBusy=false;btn.disabled=false;btn.textContent='AI 複查（SAM 3）';updateSimple();queueSimple();}
 }
 async function aiZoomOne(){
   const c=S.comps[S.selected];if(!c||!S.ai||S.aiBusy||S.busy)return;const o=aiCheckSetup();if(!o)return;
@@ -1091,6 +1113,83 @@ async function aiZoomOne(){
   try{const ok=await aiZoom(c.id,o,await loadFull());render();fillSheet();toast(ok?'放大確認完成':'放大後 AI 沒找到零件，保留原結果');}
   catch(e){aiErr(e);}finally{S.aiBusy=false;b.disabled=false;b.textContent='AI 放大重數這堆';}
 }
+
+/* ===== 零件種類＋簡單畫面 ===== */
+// 零件種類：決定 OpenCV 用哪種辨識方式、AI 要找什麼。要加新種類就在這裡加一行。
+const PART_TYPES={
+  gold_pin:  {label:'金色針',   mode:'pin',     prompt:'gold pin'},
+  silver_pin:{label:'銀色針',   mode:'general', prompt:'silver pin'},
+  gold_ring: {label:'金色圓環', mode:'pin',     prompt:'gold ring'},
+  other:     {label:'其他',     mode:null,      prompt:null}   // 照進階設定
+};
+const PT_KEY='partcount.type.v1';
+function partType(){return PART_TYPES[$('partType').value]||PART_TYPES.gold_pin;}
+function savePartType(){try{localStorage.setItem(PT_KEY,$('partType').value);}catch(e){}}
+function applyPartType(){const t=partType();if(t.mode){S.mode=t.mode;$('partMode').value=t.mode;}else S.mode=$('partMode').value;}
+// 拍完自動跑 AI（有設定 GAS 或金鑰才跑）
+function autoAi(){const o=rfLoad();if(o.key||o.gas)setTimeout(()=>{if(S.img&&!S.busy&&!S.aiBusy)aiRun();},50);}
+let sMode='cv',simplePending=false;
+function updateSimple(){
+  if(!S.img||!S.labels){$('simpleCard').hidden=true;return;}
+  $('simpleCard').hidden=false;
+  const o=rfLoad();
+  $('sCv').textContent=S.total;
+  $('sAi').textContent=S.aiBusy?'…':S.ai?S.ai.n:(o.key||o.gas?'-':'未設定');
+  $('sNote').textContent=partType().label+'・這筆存下來是 #'+(S.tests.length+1)+(S.aiBusy?'・AI 計算中，請稍等…':'');
+  $('sCsv').textContent='下載全部紀錄 CSV（'+S.tests.length+' 筆）';
+  $('sToggle').disabled=!S.ai||S.aiBusy;
+  if(!S.ai&&sMode==='ai')sMode='cv';
+  $('sToggle').textContent=sMode==='cv'?'看 AI 的圖':'看 OpenCV 的圖';
+  $('sWhich').textContent='目前：'+(sMode==='cv'?'OpenCV 的圖':'AI 的圖（紫色圈）');
+}
+function queueSimple(){if(simplePending)return;simplePending=true;requestAnimationFrame(()=>{simplePending=false;drawSimple();});}
+function drawSimple(){updateSimple();if(!S.img||!S.labels||$('simpleCard').hidden)return;const c=makeImg(sMode),v=$('sView');v.width=c.width;v.height=c.height;v.getContext('2d').drawImage(c,0,0);}
+// 整張圖：cv = OpenCV 標示（綠色單顆、橘色黏在一起的堆標數量）；ai = 原圖加 AI 找到的紫色圈
+function makeImg(kind){
+  const W=S.img.w,H=S.img.h,c=document.createElement('canvas');c.width=W;c.height=H;const ctx=c.getContext('2d');
+  const out=ctx.createImageData(W,H),o=out.data,rgba=S.img.rgba,L=S.labels,n=S.comps.length,col=new Uint8ClampedArray(n*4);
+  if(kind==='cv')for(let i=1;i<n;i++)col.set(COLORS[S.comps[i].cls],i*4);
+  for(let p=0,q=0;p<W*H;p++,q+=4){const l=kind==='cv'?L[p]:0;
+    if(l){const j=l*4,a=col[j+3]/255,ia=1-a;o[q]=rgba[q]*ia+col[j]*a;o[q+1]=rgba[q+1]*ia+col[j+1]*a;o[q+2]=rgba[q+2]*ia+col[j+2]*a;}
+    else{o[q]=rgba[q];o[q+1]=rgba[q+1];o[q+2]=rgba[q+2];}o[q+3]=255;}
+  ctx.putImageData(out,0,0);
+  const fs=Math.max(16,Math.round(Math.max(W,H)/60));ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.font='bold '+fs+'px sans-serif';
+  if(kind==='cv'){
+    for(const c2 of S.comps.slice(1)){if(c2.count<=0||c2.cls==='single')continue;
+      const t=c2.cls==='cluster'?'≈'+c2.count+(c2.unsure?'?':''):'M:'+c2.count,x=Math.min(W-fs,c2.x+c2.w+fs*.8),y=Math.min(H-fs,Math.max(fs,c2.cy));
+      ctx.lineWidth=Math.max(3,fs/4);ctx.strokeStyle='#fff';ctx.strokeText(t,x,y);ctx.fillStyle=c2.cls==='cluster'?'#b91c1c':'#1d4ed8';ctx.fillText(t,x,y);}
+    S.manualParts.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,fs*.5,0,Math.PI*2);ctx.fillStyle='#2563eb';ctx.fill();});
+  }else if(S.ai)aiDraw(ctx,0,0,1,Math.max(5,fs*.45));
+  return c;
+}
+// 存下這次結果：一筆紀錄＋一張圖（上面三個數字，下面 OpenCV 的圖和 AI 的圖）
+function simpleSave(){
+  if(!S.img)return;const v=$('sTruth').value,n=Number(v);
+  if(v===''||!Number.isInteger(n)||n<0){toast('請先在「實際」填入你數的數量');$('sTruth').focus();return;}
+  if(S.aiBusy&&!confirm('AI 還在算，現在存的話沒有 AI 的結果。仍要存？'))return;
+  const no=S.tests.length+1,t=partType();$('truth').value=v;
+  const rec=testRecord(n);rec.no=no;rec.part=t.label;rec.note=('#'+no+' '+rec.note).trim();
+  S.tests.push(rec);testCountUI();try{localStorage.setItem(TEST_KEY,JSON.stringify(S.tests));}catch(e){toast('本機儲存失敗，請下載 CSV 保留紀錄');}
+  const d=new Date(),p2=x=>String(x).padStart(2,'0'),when=d.getFullYear()+'/'+p2(d.getMonth()+1)+'/'+p2(d.getDate())+' '+p2(d.getHours())+':'+p2(d.getMinutes());
+  const imgs=[['OpenCV：'+S.total+' 顆',makeImg('cv')]];if(S.ai)imgs.push(['AI：'+S.ai.n+' 顆',makeImg('ai')]);
+  const sc=Math.min(1,1400/S.img.w),w=Math.round(S.img.w*sc),h=Math.round(S.img.h*sc);
+  const title='#'+no+' '+t.label+'　OpenCV '+S.total+'　AI '+(S.ai?S.ai.n:'-')+'　實際 '+n+'　'+when;
+  const out=document.createElement('canvas'),ctx=out.getContext('2d');let fs=Math.round(w/26);ctx.font='bold '+fs+'px sans-serif';
+  const tw=ctx.measureText(title).width;if(tw>w-fs)fs=Math.max(12,Math.floor(fs*(w-fs)/tw));
+  const hh=Math.round(fs*2.2),lab=Math.round(fs*1.8);out.width=w;out.height=hh+imgs.length*(lab+h);
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,out.width,out.height);ctx.textBaseline='middle';ctx.fillStyle='#111827';ctx.font='bold '+fs+'px sans-serif';ctx.fillText(title,fs*.5,hh/2);
+  imgs.forEach(([name,c],i)=>{const y=hh+i*(lab+h);ctx.fillStyle=i?'#7e22ce':'#166534';ctx.font='bold '+Math.round(fs*.9)+'px sans-serif';ctx.fillText(name,fs*.5,y+lab/2);ctx.drawImage(c,0,y+lab,w,h);});
+  out.toBlob(b=>{if(b)downloadBlob(b,'零件測試_'+no+'_'+t.label+'_'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'_'+p2(d.getHours())+p2(d.getMinutes())+'.jpg');},'image/jpeg',0.88);
+  toast('已存 #'+no+'（共 '+S.tests.length+' 筆），圖片下載中');updateSimple();
+}
+$('partType').onchange=()=>{const prev=localStorage.getItem(PT_KEY)||'gold_pin';
+  if(S.file&&S.img&&!allowReprocess()){$('partType').value=prev;return;}
+  savePartType();applyPartType();if(S.file&&S.cvReady&&S.img)processFile(S.file);else if(S.img)updateSimple();};
+$('sToggle').onclick=()=>{if(!S.ai)return;sMode=sMode==='cv'?'ai':'cv';updateSimple();drawSimple();};
+$('sSave').onclick=simpleSave;
+$('sCsv').onclick=()=>$('testExport').click();
+try{const v=localStorage.getItem(PT_KEY);if(v&&PART_TYPES[v])$('partType').value=v;}catch(e){}
+applyPartType();
 
 /* ===== 小提示 ===== */
 let toastTimer = null;
@@ -1161,7 +1260,7 @@ $('thrAuto').onclick=()=>{clearTimeout(thrTimer);S.T=S.autoT;S.manualT=false;upd
 $('ignBorder').onchange=()=>{S.ignoreBorder=$('ignBorder').checked;if(S.img){if(!allowReprocess()){$('ignBorder').checked=S.ignoreBorder=!S.ignoreBorder;return;}clearEdits();segment(S.T);estimateUnit();classify();S.initialTotal=S.total;computeView();render();}};
 $('viewBtn').onclick=()=>{S.fullView=!S.fullView;$('viewBtn').textContent=S.fullView?'放大零件區':'看整張照片';if(S.img){computeView();render();}};
 $('resSel').onchange=()=>{const v=Number($('resSel').value);if(S.file&&S.img&&!allowReprocess()){$('resSel').value=S.maxDim;return;}clearTimeout(thrTimer);S.maxDim=v;if(S.file&&S.cvReady)processFile(S.file);};
-$('partMode').onchange=()=>{if(S.file&&S.img&&!allowReprocess()){$('partMode').value=S.mode;return;}clearTimeout(thrTimer);S.mode=$('partMode').value;if(S.file&&S.cvReady)processFile(S.file);};
+$('partMode').onchange=()=>{if(S.file&&S.img&&!allowReprocess()){$('partMode').value=S.mode;return;}clearTimeout(thrTimer);S.mode=$('partMode').value;{const t=partType();if(t.mode&&t.mode!==S.mode){$('partType').value='other';savePartType();}}if(S.file&&S.cvReady)processFile(S.file);};
 $('addBtn').onclick=()=>{
  if(!S.img||!S.photoId||S.busy)return;
  if(!S.reviewed&&!confirm('尚未人工覆核，仍要儲存估計紀錄？'))return;
