@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>零件拍照計數 V3.9.1</title>
+<title>零件拍照計數 V3.9.3</title>
 <style>
   :root {
     --bg: #f3f4f6; --card: #fff; --text: #111827; --muted: #6b7280; --line: #e5e7eb;
@@ -92,12 +92,19 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
 .cmp td .muted{font-size:12px;font-weight:400}
 .cmp tr.best td{background:#ecfdf5;font-weight:700}
 .cmp-v{margin-top:8px;padding:8px 10px;border-radius:10px;background:#f0f9ff;font-size:15px}
-.cmp-list{margin:4px 0 0;padding:0;list-style:none;font-size:13px}.cmp-list li{padding:5px 0;border-bottom:1px dashed var(--line)}
+.cmp-list{margin:4px 0 0;padding:0;list-style:none;font-size:13px}
+/* V3.9.2：同一批再拍一次比對 */
+.rc{margin-top:10px;padding:10px 12px;border:2px dashed var(--line);border-radius:12px}
+.rc-h{font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.rc-h label{font-weight:400;font-size:14px;color:var(--muted)}
+#rcBody{font-size:15px;line-height:1.6;margin-top:4px}#rcBody b{font-size:18px}
+.rc-ok{color:#166534}.rc-bad{color:#b91c1c}.rc-wait{color:var(--text)}.rc-hint{color:#92400e}
+.rc.rc-suggest{border-color:#f59e0b;background:#fffbeb}.cmp-list li{padding:5px 0;border-bottom:1px dashed var(--line)}
 </style>
 </head>
 <body>
 <header>
-  <h1>零件拍照計數 V3.9.1</h1>
+  <h1>零件拍照計數 V3.9.3</h1>
   <p class="sub">拍一張照片，自動數零件。照片只在瀏覽器內運算，不會上傳。辨識結果須覆核。</p>
 </header>
 
@@ -121,6 +128,15 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
       <div class="tri"><div class="tl">實際</div><input id="sTruth" class="tn-in" type="number" min="0" step="1" inputmode="numeric" placeholder="填"></div>
     </div>
     <div id="sNote" class="muted" style="margin-top:6px"></div>
+    <div id="rcBox" class="rc">
+      <div class="rc-h"><span>🔁 同一批再拍一次比對</span><label><input id="rcAlways" type="checkbox"> 每一批都拍兩張</label></div>
+      <div id="rcBody" class="muted"></div>
+      <div class="btnrow">
+        <button id="rcAdd" class="btn small primary">記下這張，再拍一張比對</button>
+        <label id="rcCam" class="btn small primary" hidden>📷 拍下一張<input id="rcCamInput" type="file" accept="image/*" capture="environment" hidden></label>
+        <button id="rcClear" class="btn small" hidden>換下一批（結束比對）</button>
+      </div>
+    </div>
     <div class="btnrow"><button id="sToggle" class="btn small">看 AI 的圖</button><span id="sWhich" class="muted" style="align-self:center">目前：新版的圖</span></div>
     <canvas id="sView"></canvas>
     <div class="btnrow"><button id="sSave" class="btn primary">💾 存下這次結果</button></div>
@@ -227,6 +243,7 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
       <li>手機從正上方拍，零件不要碰到照片邊緣（碰到邊緣的會被跳過）。</li>
       <li>光線均勻，避免手機或手的影子。不一定要底光板，白紙＋均勻光線就可以。</li>
       <li>一張放幾十到一兩百顆最好。數量多就分幾張拍，每張按「加入累計」。</li>
+      <li><b>平常拍一張就夠。</b>有「?」堆或重要批次，再按「記下這張，再拍一張比對」：把零件<b>搖散、換個擺法</b>再拍，兩次數量一樣才算數；不一樣就拍第三張，看哪個數字出現兩次。只換手機角度沒有用。想每批都拍兩張，就勾「每一批都拍兩張」。</li>
       <li>拍完看一下標示圖：綠色是單顆，青綠色「✓」是幾何已拆開的堆，橘色是要你確認的估計值，點一下可以改成正確數量。</li>
     </ul>
     <p class="muted">第一次開啟要下載約 10MB 的 OpenCV，之後瀏覽器會記住，開啟會比較快。</p>
@@ -283,7 +300,7 @@ const GEO_MAX_PCS = 25;     // 估計超過 25 顆的大堆不做幾何拆堆（
 const GEO_BUDGET_MS = 15000; // 一張照片最多花 15 秒拆堆，超過的堆維持面積估計
 const ACC_KEY = 'partcount.acc.v1'; // 相容原版累計
 const TEST_KEY = 'partcount.tests.v2';
-const VERSION = '3.9.1';    // 寫進測試紀錄，分析時分得出是哪一版測的
+const VERSION = '3.9.3';    // 寫進測試紀錄，分析時分得出是哪一版測的
 
 /* ===== 狀態 ===== */
 const S = {
@@ -304,6 +321,7 @@ const S = {
   addMode:false, raw:false, reviewed:false, busy:false, job:0, photoId:null,
   elapsed:0, initialTotal:0, calcUnreviewed:false, accUnreviewed:false, autoIssues:[], tests:[],
   fileName:'', offColorN:0, edgeN:0,   // 測試紀錄用：照片檔名、顏色不同未計的塊數、碰邊緣被排除的塊數
+  rc:{active:false,shots:[]},   // V3.9.2：同一批再拍一次比對（開頁時從手機記憶讀回）
   geoMs:0, v38Auto:0, initialV38:0   // V3.9：幾何拆堆花的時間；V3.8.0 舊算法的自動數量（測試紀錄比較新舊版用）
 };
 const $ = (id) => document.getElementById(id);
@@ -991,6 +1009,7 @@ function gotoNextPile(){
   S.lastPile=next;openSheet(next);
 }
 function updateSummary(){
+  rcSync();   // V3.9.2：這張若在比對裡，數字跟著人工修正更新
   const {singles,clusters,clusterSum,manual,unsure,lo,hi,geo,geoSum}=countStats();$('totalNum').textContent=S.total;
   $('nextPileBtn').hidden=!clusters;$('nextPileBtn').textContent='下一個待覆核區（剩 '+clusters+' 堆）';
   $('sheetNextBtn').textContent=clusters?'下一堆 ›（剩 '+clusters+'）':'下一堆 ›';
@@ -1035,7 +1054,7 @@ async function readBytes(f){
     catch(e2){console.warn('無法先讀取照片，改用直接開啟',e2);return null;}
   }
 }
-function setBusy(b){S.busy=b;['camInput','fileInput','partMode','resSel','thr','thrAuto','ignBorder','addBtn','reviewBtn','useCur','saveBtn','nextPileBtn','sheetNextBtn'].forEach(id=>$(id).disabled=b);}
+function setBusy(b){S.busy=b;['camInput','rcCamInput','fileInput','partMode','resSel','thr','thrAuto','ignBorder','addBtn','reviewBtn','useCur','saveBtn','nextPileBtn','sheetNextBtn'].forEach(id=>$(id).disabled=b);}
 
 /* ===== 主流程 ===== */
 async function processFile(file){
@@ -1054,7 +1073,7 @@ async function processFile(file){
     S.photoId=id;S.accIndex=null;decideMode(S.T);segment(S.T);estimateUnit();
     setStatus('幾何拆堆中…（黏在一起的堆越多，要算越久）');await new Promise(r=>setTimeout(r,30));if(job!==S.job)return;
     classify();S.initialTotal=S.total;S.initialV38=S.v38Auto;S.elapsed=(performance.now()-t0)/1000;computeView();
-    $('resultCard').hidden=false;setBusy(false);render();setStatus('完成。'+(S.useMode==='pin'?'金色模式':'通用模式')+'，'+S.img.w+'×'+S.img.h+'，'+S.elapsed.toFixed(2)+' 秒（含讀圖'+(S.geoMs>=50?'、幾何拆堆 '+(S.geoMs/1000).toFixed(1)+' 秒':'')+'）');autoAi();
+    $('resultCard').hidden=false;setBusy(false);render();setStatus('完成。'+(S.useMode==='pin'?'金色模式':'通用模式')+'，'+S.img.w+'×'+S.img.h+'，'+S.elapsed.toFixed(2)+' 秒（含讀圖'+(S.geoMs>=50?'、幾何拆堆 '+(S.geoMs/1000).toFixed(1)+' 秒':'')+'）');rcAfterProcess();autoAi();
   }catch(e){console.error(e);S.img=null;S.labels=null;S.photoId=null;
     setStatus('處理失敗：'+(e&&e.name==='NotReadableError'?'手機不允許讀取這張照片。請再選一次；如果還是不行，先存到相簿，再用「選照片」選。':(e.message||e)),true);}
   finally{if(job===S.job){setBusy(false);if(!S.img)$('useCur').disabled=true;}}
@@ -1071,6 +1090,7 @@ async function onFilePicked(ev) {
   clearTimeout(thrTimer);
   S.file = buf ? new Blob([buf], { type: f.type || 'image/jpeg' }) : f;   // 之後重新計算都用記憶體裡這份
   S.fileName = f.name || '';               // 測試紀錄用，方便對照是哪一張照片
+  S.rcPicked = true;                       // V3.9.2：比對用，分辨「新選的照片」和「改設定重算」
   if (!S.cvReady) { S.pending = true; setStatus('照片已選好，OpenCV 載入完成後會自動開始計算…'); return; }
   processFile(S.file);
 }
@@ -1177,7 +1197,9 @@ function testCountUI(){$('testExport').textContent='下載測試 CSV（'+S.tests
 // 一筆測試紀錄：除了總數，也記下誤差可能出在哪裡（單顆、黏在一起的堆、AI），方便之後分析
 function testRecord(n){
   const st=countStats(),A=S.ai,cs=S.comps.slice(1),an=id=>A?(A.per.get(id)||0):0;
-  const r={no:S.tests.length+1,part:partType().label,version:VERSION,time:new Date().toISOString(),file:S.fileName,photo:S.photoId,note:$('testNote').value.trim(),
+  const rcI=S.rc.shots.findIndex(x=>x.id&&x.id===S.photoId),rcV=rcI>=0?rcVerdict():null;   // V3.9.2：這張在比對裡的話，記下每一次的數量和結果
+  const r={no:S.tests.length+1,part:partType().label,version:VERSION,time:new Date().toISOString(),
+    recount:rcI>=0?S.rc.shots.map(x=>x.total).join('/'):'',recount_result:rcV?(rcV.state==='agree'?'一致 '+rcV.value:rcV.state==='differ'?'不一致':'只拍一張'):'',file:S.fileName,photo:S.photoId,note:$('testNote').value.trim(),
     mode:(S.mode==='auto'?'auto-':'')+S.useMode,threshold:S.T,width:S.img.w,height:S.img.h,
     actual:n,automatic:S.initialTotal,final:S.total,delta:S.total-n,error:n?Math.abs(S.total-n)/n*100:null,reviewed:S.reviewed,seconds:S.elapsed,
     singles:st.singles,piles:st.clusters,pile_est:st.clusterSum,unsure:st.unsure,range_lo:st.lo,range_hi:st.hi,manual:st.manual,added:S.manualParts.length,
@@ -1202,10 +1224,97 @@ const TEST_COLS=['no','part','version','time','file','photo','note','mode','thre
   'singles','piles','pile_est','unsure','range_lo','range_hi','manual','added','unit_px','pin_len','pin_wid','ref_n','off_color','edge_cut',
   'ai','ai_delta','ai_first','ai_merged','ai_calls','ai_apply','ai_apply_delta','ai_outside','ai_diff','ai_single_miss','ai_single_extra',
   'ai_zoomed','ai_zoom_changed','ai_tiles','ai_max_raw','ai_prompt','ai_thr','ai_seconds','pile_detail',
-  'geo_piles','geo_pcs','geo_unsure','geo_ms','v38_auto','ai_mix'];   // V3.9 新增：幾何確定的堆數／顆數、幾何對不上的堆數、拆堆毫秒、V3.8.0 舊算法會算出的數量
+  'geo_piles','geo_pcs','geo_unsure','geo_ms','v38_auto','ai_mix','recount','recount_result'];   // V3.9 新增：幾何確定的堆數／顆數、幾何對不上的堆數、拆堆毫秒、V3.8.0 舊算法會算出的數量
 function downloadBlob(blob,name){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);}
 
 
+
+
+/* ===== 同一批再拍一次比對（V3.9.2）===== */
+// 同一批零件搖散、換個擺法後再拍。完全疊住的針，單張照片看不到；重新搖散後通常會分開。
+// 兩次數量一樣才算數；不一樣就再拍，直到某個數字出現兩次（而且比其他數字多）。
+const RC_KEY='partcount.recount.v1',RC_ALWAYS_KEY='partcount.recount.always';
+function loadRc(){try{const o=JSON.parse(localStorage.getItem(RC_KEY)||'null');if(o&&Array.isArray(o.shots))return{active:!!o.active,shots:o.shots};}catch(e){}return{active:false,shots:[]};}
+function saveRc(){try{localStorage.setItem(RC_KEY,JSON.stringify(S.rc));}catch(e){}}
+function rcAlwaysOn(){try{return localStorage.getItem(RC_ALWAYS_KEY)==='1';}catch(e){return false;}}   // V3.9.3 預設：平常拍一張；有「?」或重要批次再拍第二張
+// 目前這張的數量（含人工修正）、還要人看的堆數
+function rcShot(){const st=countStats();return{id:S.photoId,t:Date.now(),total:S.total,auto:S.initialTotal,review:st.clusters,part:partType().label};}
+function rcVerdict(){
+  const sh=S.rc.shots,n=sh.length;if(n<2)return{state:'wait',n};
+  const cnt=new Map();for(const x of sh)cnt.set(x.total,(cnt.get(x.total)||0)+1);
+  const a=[...cnt.entries()].sort((p,q)=>q[1]-p[1]);
+  if(a[0][1]>=2&&(a.length===1||a[0][1]>a[1][1]))return{state:'agree',value:a[0][0],k:a[0][1],n};
+  return{state:'differ',n};
+}
+function rcSync(){   // 這張已在比對裡：人工修正後更新它的數量
+  if(!S.img||!S.photoId||S.busy)return;
+  const i=S.rc.shots.findIndex(x=>x.id===S.photoId);if(i<0)return;
+  const o=S.rc.shots[i],n=rcShot();if(o.total===n.total&&o.review===n.review)return;
+  n.t=o.t;S.rc.shots[i]=n;S.rc.active=rcVerdict().state!=='agree';saveRc();
+}
+function rcAfterProcess(){   // 新照片算完：比對中就記成下一張；開了「每一批都拍兩張」就自動開始比對
+  const picked=S.rcPicked;S.rcPicked=false;   // 是不是剛選的新照片（不是改設定重算）
+  if(!S.img||!S.photoId)return;
+  const known=S.rc.shots.some(x=>x.id===S.photoId);
+  if(S.rc.active&&!known){
+    const prev=S.rc.shots.map(x=>x.total).sort((a,b)=>a-b),med=prev[Math.floor(prev.length/2)];
+    if(picked&&Math.abs(S.total-med)>Math.max(3,0.1*med)&&confirm('這張 '+S.total+' 顆，和比對中的 '+prev.join('、')+' 顆差很多。\n是不是換了一批？\n\n確定：換新的一批，重新開始\n取消：當作同一批的第 '+(S.rc.shots.length+1)+' 張')){
+      S.rc=rcAlwaysOn()?{active:true,shots:[rcShot()]}:{active:false,shots:[]};saveRc();queueSimple();
+      toast(rcAlwaysOn()?'已開始新一批的比對':'已結束上一批的比對');return;
+    }
+    S.rc.shots.push(rcShot());const v=rcVerdict();S.rc.active=v.state!=='agree';saveRc();
+    toast('已記下第 '+S.rc.shots.length+' 張'+(v.state==='agree'?'：一致 ✓':v.state==='differ'?'：數量不一樣':''));
+  }else if(S.rc.active&&known&&picked){
+    toast('這張照片已經記過了，請搖散後拍新的一張');
+  }else if(!S.rc.active&&!known){
+    if(rcAlwaysOn()){S.rc={active:true,shots:[rcShot()]};saveRc();}
+    else if(S.rc.shots.length){S.rc={active:false,shots:[]};saveRc();}   // 上一批的比對已結束，換新照片就清掉
+  }
+  queueSimple();
+}
+function renderRc(){
+  const sh=S.rc.shots,v=rcVerdict(),here=!!(S.img&&S.photoId&&sh.some(x=>x.id===S.photoId));
+  $('rcAlways').checked=rcAlwaysOn();
+  $('rcAdd').hidden=S.rc.active;$('rcAdd').disabled=!S.img||S.busy;
+  $('rcAdd').textContent=sh.length?'重新開始：記下這張':'記下這張，再拍一張比對';
+  $('rcCam').hidden=!S.rc.active;$('rcClear').hidden=!sh.length;
+  const body=$('rcBody');
+  if(!sh.length){   // 還沒開始比對：看這張需不需要再拍一張
+    const rv=S.img?countStats().clusters:0,many=!!(S.img&&S.total>=80),split='這張放了 '+S.total+' 根，有點多；下次可以分兩半拍，再用「累計」加總，每張會更準。';
+    $('rcBox').classList.toggle('rc-suggest',!!(S.img&&rv));
+    if(!S.img){body.className='muted';body.innerHTML='平常拍一張就夠。有「?」堆或重要批次，再按「記下這張」，把零件搖散後再拍一張比對。';}
+    else if(rv){body.className='rc-hint';body.innerHTML='這張有 <b>'+rv+'</b> 堆待確認（標「?」）：建議把零件<b style="font-size:inherit">搖散、換個擺法</b>，按「記下這張」再拍一張比對，通常比點開自己數快。'+(many?'<br>'+split:'');}
+    else{body.className='muted';body.innerHTML='這張沒有待確認的堆，<b style="font-size:inherit">一張就夠</b>。重要批次（例如出貨）才需要搖散再拍一張比對。'+(many?'<br>'+split:'');}
+    return;
+  }
+  $('rcBox').classList.remove('rc-suggest');
+  const list=sh.map((x,i)=>(x.id===S.photoId&&S.img?'▶':'')+'第 '+(i+1)+' 張 <b>'+x.total+'</b> 顆'+(x.review?'（'+x.review+' 堆待確認）':'')).join('　');
+  let msg;
+  if(v.state==='wait'){body.className='rc-wait';msg='請把零件<b style="font-size:inherit">搖散、換個擺法</b>（轉個方向也好），再按「📷 拍下一張」。只換手機角度沒有用，疊住的針還是疊住。';}
+  else if(v.state==='agree'){
+    const idx=sh.map((x,i)=>x.total===v.value?i+1:0).filter(Boolean),rev=sh.some(x=>x.total===v.value&&x.review);
+    body.className='rc-ok';
+    msg='✓ '+(sh.length===2?'兩次一致':'第 '+idx.join('、')+' 張一致')+'：<b>'+v.value+'</b> 顆'+(rev?'<br>（一致的照片裡還有待確認的堆，數字含估計，建議點開看一下）':'');
+  }else{
+    const vals=sh.map(x=>x.total),mx=Math.max(...vals),mn=Math.min(...vals);
+    body.className='rc-bad';
+    msg=v.n===2?'✗ 兩次不一樣（差 '+(mx-mn)+' 顆）：請再搖散，拍第 3 張，看哪個數字出現兩次。'
+      :'✗ 拍了 '+v.n+' 張還沒有一個數字出現最多次。可能太擠或有疊住的：分成兩份分別拍，或用秤重核對；也可以繼續拍。';
+    if(mx-mn>Math.max(3,0.1*mx))msg+='<br>差很多：檢查是不是有零件掉出畫面，或拍到不同批。';
+  }
+  if(!here&&S.img)msg+='<br><span class="muted">（目前畫面這張不在比對裡）</span>';
+  body.innerHTML=list+'<br>'+msg;
+}
+$('rcAdd').onclick=()=>{
+  if(!S.img||!S.photoId||S.busy)return;
+  if(S.rc.shots.length&&!confirm('重新開始比對？已記下的 '+S.rc.shots.length+' 張會清掉。'))return;
+  S.rc={active:true,shots:[rcShot()]};saveRc();queueSimple();toast('已記下第 1 張，請搖散後拍第 2 張');
+};
+$('rcClear').onclick=()=>{S.rc={active:false,shots:[]};saveRc();queueSimple();toast('比對已結束，可以換下一批');};
+$('rcAlways').onchange=()=>{try{localStorage.setItem(RC_ALWAYS_KEY,$('rcAlways').checked?'1':'0');}catch(e){}
+  if(!$('rcAlways').checked&&S.rc.active&&S.rc.shots.length===1){S.rc={active:false,shots:[]};saveRc();}   // 關掉時，還沒拍第二張的比對一起取消
+  queueSimple();};
+$('rcCamInput').addEventListener('change',onFilePicked);
 
 /* ===== 比較：舊版／新版／AI，哪一種最準（V3.9.1）===== */
 // 只用自動算出的數量（不含人工修正）。「新版＋AI」：單顆和幾何確定的堆照新版，待確認的堆改用 AI 的數量。
@@ -1517,6 +1626,7 @@ function applyPartType(){const t=partType();if(t.mode){S.mode=t.mode;$('partMode
 function autoAi(){const o=rfLoad();if(o.key||o.gas)setTimeout(()=>{if(S.img&&!S.busy&&!S.aiBusy)aiRun();},50);}
 let sMode='cv',simplePending=false;
 function updateSimple(){
+  renderRc();
   if(!S.img||!S.labels){$('simpleCard').hidden=true;return;}
   $('simpleCard').hidden=false;
   const o=rfLoad(),tv=$('sTruth').value,truth=tv!==''&&Number.isInteger(+tv)&&+tv>=0?+tv:null;
@@ -1703,7 +1813,7 @@ $('useAcc').onclick=()=>{$('cSample').value=S.accSum||'';S.calcEst=S.accEst;S.ca
 $('useCur').onclick=()=>{$('cSample').value=S.img?S.total:'';S.calcEst=S.img?countStats().clusterSum:0;S.calcUnreviewed=!!S.img&&!S.reviewed;calc();};
 
 /* ===== 開始 ===== */
-S.acc=loadAcc(); S.tests=loadTests(); testCountUI(); renderAcc();
+S.acc=loadAcc(); S.tests=loadTests(); S.rc=loadRc(); testCountUI(); renderAcc();
 initOpenCV();
 </script>
 </body>
