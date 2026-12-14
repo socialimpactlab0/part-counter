@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>零件拍照計數 V3.9.5</title>
+<title>零件拍照計數 V3.9.6</title>
 <style>
   :root {
     --bg: #f3f4f6; --card: #fff; --text: #111827; --muted: #6b7280; --line: #e5e7eb;
@@ -104,7 +104,7 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
 </head>
 <body>
 <header>
-  <h1>零件拍照計數 V3.9.5</h1>
+  <h1>零件拍照計數 V3.9.6</h1>
   <p class="sub">拍一張照片，自動數零件。照片只在瀏覽器內運算，不會上傳。辨識結果須覆核。</p>
 </header>
 
@@ -116,7 +116,7 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
       <label class="btn primary">📷 拍照<input id="camInput" type="file" accept="image/*" capture="environment" hidden></label>
       <label class="btn">🖼️ 選照片<input id="fileInput" type="file" accept="image/*" hidden></label>
     </div>
-    <div class="field"><label for="partType">零件種類</label><select id="partType"><option value="gold_pin">金色針</option><option value="silver_pin">銀色針</option><option value="gold_ring">金色圓環</option><option value="other">其他（照進階設定）</option></select></div>
+    <div class="field"><label for="partType">零件種類</label><select id="partType"><option value="gold_pin">金色針</option><option value="silver_pin">銀色針</option><option value="back_pin">針（背光黑影）</option><option value="gold_ring">金色圓環</option><option value="other">其他（照進階設定）</option></select></div>
     <div class="muted">先選零件種類再拍。OpenCV 的辨識方式和 AI 要找的東西會自動跟著換。</div>
   </section>
 
@@ -300,7 +300,7 @@ const GEO_MAX_PCS = 25;     // 估計超過 25 顆的大堆不做幾何拆堆（
 const GEO_BUDGET_MS = 15000; // 一張照片最多花 15 秒拆堆，超過的堆維持面積估計
 const ACC_KEY = 'partcount.acc.v1'; // 相容原版累計
 const TEST_KEY = 'partcount.tests.v2';
-const VERSION = '3.9.5';    // 寫進測試紀錄，分析時分得出是哪一版測的
+const VERSION = '3.9.6';    // 寫進測試紀錄，分析時分得出是哪一版測的
 
 /* ===== 狀態 ===== */
 const S = {
@@ -1490,7 +1490,7 @@ function aiMap(){
     if(id&&!(S.ignoreBorder&&S.comps[id]&&S.comps[id].border)){A.per.set(id,(A.per.get(id)||0)+k);A.perRaw.set(id,(A.perRaw.get(id)||0)+1);if(p.zoom)A.zoomIds.add(id);}else A.outside+=k;}
   // V3.9.5 幾何補漏：AI 偶爾整支沒圈到（信心分數不夠就不回報）。OpenCV 量到的「單支」（長、寬、面積都和一支相符）若 AI 一個圈都沒有，就補 1 支。
   A.fill=[];
-  S.comps.slice(1).forEach(c=>{if(c.cls==='single'&&!(S.ignoreBorder&&c.border)&&!A.perRaw.has(c.id)&&!(A.merged.get(c.id))){A.fill.push(c.id);A.per.set(c.id,1);A.nGeo++;}});
+  if(A.geoRef&&A.n>=5)S.comps.slice(1).forEach(c=>{if(c.cls==='single'&&!(S.ignoreBorder&&c.border)&&!A.perRaw.has(c.id)&&!(A.merged.get(c.id))){A.fill.push(c.id);A.per.set(c.id,1);A.nGeo++;}});
 }
 function aiDiffs(){
   if(!S.ai)return[];const ids=new Set([...S.ai.per.keys()]);
@@ -1648,6 +1648,7 @@ async function aiZoomOne(){
 const PART_TYPES={
   gold_pin:  {label:'金色針',   mode:'pin',     prompt:'gold pin'},
   silver_pin:{label:'銀色針',   mode:'general', prompt:'silver pin'},
+  back_pin:{label:'針（背光黑影）', mode:'general', prompt:'black needle'},   // 背光板拍：針是黑色剪影，AI 要找黑色的針
   gold_ring: {label:'金色圓環', mode:'pin',     prompt:'gold ring'},
   other:     {label:'其他',     mode:null,      prompt:null}   // 照進階設定
 };
