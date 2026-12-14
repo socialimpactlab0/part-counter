@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>零件拍照計數 V3.9.6</title>
+<title>零件拍照計數 V3.9.7</title>
 <style>
   :root {
     --bg: #f3f4f6; --card: #fff; --text: #111827; --muted: #6b7280; --line: #e5e7eb;
@@ -104,7 +104,7 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
 </head>
 <body>
 <header>
-  <h1>零件拍照計數 V3.9.6</h1>
+  <h1>零件拍照計數 V3.9.7</h1>
   <p class="sub">拍一張照片，自動數零件。照片只在瀏覽器內運算，不會上傳。辨識結果須覆核。</p>
 </header>
 
@@ -300,7 +300,7 @@ const GEO_MAX_PCS = 25;     // 估計超過 25 顆的大堆不做幾何拆堆（
 const GEO_BUDGET_MS = 15000; // 一張照片最多花 15 秒拆堆，超過的堆維持面積估計
 const ACC_KEY = 'partcount.acc.v1'; // 相容原版累計
 const TEST_KEY = 'partcount.tests.v2';
-const VERSION = '3.9.6';    // 寫進測試紀錄，分析時分得出是哪一版測的
+const VERSION = '3.9.7';    // 寫進測試紀錄，分析時分得出是哪一版測的
 
 /* ===== 狀態 ===== */
 const S = {
@@ -1205,7 +1205,7 @@ function testRecord(n){
     singles:st.singles,piles:st.clusters,pile_est:st.clusterSum,unsure:st.unsure,range_lo:st.lo,range_hi:st.hi,manual:st.manual,added:S.manualParts.length,
     geo_piles:st.geo,geo_pcs:st.geoSum,geo_unsure:cs.filter(c=>c.cls==='cluster'&&c.geoN&&!c.geoSure).length,geo_ms:Math.round(S.geoMs||0),v38_auto:S.initialV38,
     unit_px:S.U?Math.round(S.U):'',pin_len:S.profile?+S.profile.L.toFixed(1):'',pin_wid:S.profile?+S.profile.W.toFixed(1):'',ref_n:S.refCount,off_color:S.offColorN,edge_cut:S.edgeN,
-    ai:A?A.n:'',ai_delta:A?A.n-n:'',ai_geo:A?A.nGeo:'',ai_geo_delta:A?A.nGeo-n:'',ai_geo_multi:A?A.geoMulti:'',ai_geo_unsure:A?A.geoUnsure:'',ai_geo_fill:A?A.fill.length:'',ai_geo_ref:A&&A.geoRef?A.geoRef.L.toFixed(1)+'x'+A.geoRef.W.toFixed(1)+'/'+Math.round(A.geoRef.A):'',ai_first:A?A.firstN:'',ai_merged:A?[...A.merged.values()].reduce((a,b)=>a+b,0):'',ai_calls:A?A.calls:''};
+    ai:A?A.n:'',ai_delta:A?A.n-n:'',ai_geo:A&&A.n>=5?A.nGeo:'',ai_geo_delta:A&&A.n>=5?A.nGeo-n:'',ai_geo_multi:A?A.geoMulti:'',ai_geo_unsure:A?A.geoUnsure:'',ai_geo_fill:A?A.fill.length:'',ai_geo_ref:A&&A.geoRef?A.geoRef.L.toFixed(1)+'x'+A.geoRef.W.toFixed(1)+'/'+Math.round(A.geoRef.A):'',ai_first:A?A.firstN:'',ai_merged:A?[...A.merged.values()].reduce((a,b)=>a+b,0):'',ai_calls:A?A.calls:''};
   if(A){
     r.ai_apply=S.total+aiPileIds().reduce((s,id)=>s+an(id)-S.comps[id].count,0);r.ai_apply_delta=r.ai_apply-n;   // 按「堆採用 AI 數量」後會變成幾顆
     // V3.9.1「新版＋AI」：單顆、幾何確定的堆照新版；待確認的堆改用 AI 的數量（AI 沒找到的堆不改）；全部用自動結果，不含人工修正
@@ -1669,8 +1669,9 @@ function updateSimple(){
     if(val===null||truth===null){d.textContent='';d.className='td';return;}
     const k=val-truth;d.textContent=k?'差 '+(k>0?'+':'−')+Math.abs(k):'✓ 全對';d.className='td '+(k?'bad':'good');};
   box('sOld',S.initialV38,'-');box('sCv',S.initialTotal,'-');
-  box('sAi',S.ai&&!S.aiBusy?S.ai.nGeo:null,S.aiBusy?'…':(o.key||o.gas?'-':'未設定'));
-  $('sNote').textContent=partType().label+'・這筆存下來是 #'+(S.tests.length+1)+(S.total!==S.initialTotal?'・新版經人工修正後是 '+S.total:'')+(S.aiBusy?'・AI 計算中，請稍等…':'')+(S.ai&&!S.aiBusy?'・AI 原本圈了 '+S.ai.n+' 支'+(S.ai.geoMulti?'，幾何量出 '+S.ai.geoMulti+' 個圈其實是好幾支':'，圈的大小都正常')+(S.ai.fill.length?'，另有 '+S.ai.fill.length+' 支 AI 沒圈到、幾何補上（橘色虛線 +1）':'')+(S.ai.geoUnsure?'，'+S.ai.geoUnsure+' 個尺寸怪怪的（紅色 ?）請看一下':''):'');
+  const aiFail=S.ai&&!S.aiBusy&&S.ai.n<5&&S.total>=10;
+  box('sAi',S.ai&&!S.aiBusy&&!aiFail?S.ai.nGeo:null,S.aiBusy?'…':aiFail?'沒找到':(o.key||o.gas?'-':'未設定'));
+  $('sNote').textContent=partType().label+'・這筆存下來是 #'+(S.tests.length+1)+(S.total!==S.initialTotal?'・新版經人工修正後是 '+S.total:'')+(S.aiBusy?'・AI 計算中，請稍等…':'')+(S.ai&&!S.aiBusy&&S.ai.n<5&&S.total>=10?'・AI 這張幾乎沒找到針（圈了 '+S.ai.n+' 支），這格不算；請點「看 AI 的圖」確認，或換零件種類再按 AI 重跑':'')+(S.ai&&!S.aiBusy&&!(S.ai.n<5&&S.total>=10)?'・AI 原本圈了 '+S.ai.n+' 支'+(S.ai.geoMulti?'，幾何量出 '+S.ai.geoMulti+' 個圈其實是好幾支':'，圈的大小都正常')+(S.ai.fill.length?'，另有 '+S.ai.fill.length+' 支 AI 沒圈到、幾何補上（橘色虛線 +1）':'')+(S.ai.geoUnsure?'，'+S.ai.geoUnsure+' 個尺寸怪怪的（紅色 ?）請看一下':''):'');
   $('sCsv').textContent='下載全部紀錄 CSV（'+S.tests.length+' 筆）';
   $('sToggle').disabled=!S.ai||S.aiBusy;
   if(!S.ai&&sMode==='ai')sMode='cv';
