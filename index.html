@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>零件拍照計數 V3.9.7</title>
+<title>零件拍照計數 V4.1.0</title>
 <style>
   :root {
     --bg: #f3f4f6; --card: #fff; --text: #111827; --muted: #6b7280; --line: #e5e7eb;
@@ -100,11 +100,50 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
 #rcBody{font-size:15px;line-height:1.6;margin-top:4px}#rcBody b{font-size:18px}
 .rc-ok{color:#166534}.rc-bad{color:#b91c1c}.rc-wait{color:var(--text)}.rc-hint{color:#92400e}
 .rc.rc-suggest{border-color:#f59e0b;background:#fffbeb}.cmp-list li{padding:5px 0;border-bottom:1px dashed var(--line)}
+
+/* V4.0 即時計數 */
+#liveView{position:fixed;inset:0;z-index:60;background:#0b1220;color:#fff;display:flex;flex-direction:column}
+#liveView[hidden]{display:none}
+.lv-top{display:flex;align-items:center;gap:18px;padding:10px 14px;flex-wrap:wrap}
+.lv-lbl{font-size:14px;opacity:.75}
+.lv-total{font-size:60px;font-weight:800;line-height:1}.lv-total small{font-size:20px;font-weight:600;opacity:.8;margin-left:4px}
+#lvTotalBox.dim .lv-total{opacity:.55}
+.lv-plate{font-size:24px}.lv-plate b{font-size:30px}
+.lv-status{flex:1 1 320px;font-size:24px;font-weight:700;padding:10px 16px;border-radius:12px;background:#334155}
+.lv-status.ok{background:#15803d}.lv-status.bad{background:#b91c1c}.lv-status.edge{background:#c2410c}.lv-status.learn{background:#1d4ed8}
+.lv-warn{background:#7f1d1d;padding:8px 14px;font-size:18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.lv-warn[hidden]{display:none}
+.lv-steps{font-size:15px;opacity:.85;padding:0 14px 6px}
+.lv-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#000}
+#lvCanvas{max-width:100%;max-height:100%}
+.lv-bottom{display:flex;gap:8px;padding:8px 12px;flex-wrap:wrap;align-items:center;font-size:15px}
+.lv-bottom select{max-width:260px;font-size:15px;padding:4px}
+.lv-log{font-size:13px;opacity:.75;flex:1 1 200px}
+.lv-finish{position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
+.lv-finish[hidden]{display:none}
+.lv-fbox{background:#fff;color:#111827;border-radius:16px;padding:20px;width:min(440px,92vw)}
+.lv-fbox .lv-total{color:#15803d}
+.lv-fbox input{font-size:17px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;flex:1 1 160px;min-width:0}
+
+/* V4.1 可能不準 → 跳出提示，請搖一下再拍 */
+.rk-modal{position:fixed;inset:0;z-index:70;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.rk-modal[hidden]{display:none}
+.rk-box{background:#fff;border-radius:16px;padding:18px 18px 14px;width:min(460px,100%);box-shadow:0 10px 40px rgba(0,0,0,.3);border-top:8px solid #f59e0b}
+.rk-box.ok{border-top-color:#16a34a}.rk-box.bad{border-top-color:#dc2626}
+.rk-title{font-size:24px;font-weight:800;margin-bottom:8px}
+.rk-box.ok .rk-title{color:#15803d}.rk-box.bad .rk-title{color:#b91c1c}.rk-box.warn .rk-title{color:#b45309}
+.rk-body{font-size:17px;line-height:1.6}.rk-body ul{margin:4px 0 8px;padding-left:22px}
+.rk-box .btnrow{margin-top:12px}.rk-box .btn{font-size:18px;padding:12px 16px}
+
+.grab-box{background:#fff;border-radius:16px;padding:14px;width:min(960px,100%);max-height:96vh;overflow:auto}
+.grab-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:18px;margin-bottom:8px}
+#grabVideo{width:100%;max-height:62vh;background:#000;border-radius:10px;display:block}
+.grab-box .btn{font-size:18px;padding:12px 18px}
 </style>
 </head>
 <body>
 <header>
-  <h1>零件拍照計數 V3.9.7</h1>
+  <h1>零件拍照計數 V4.1.0</h1>
   <p class="sub">拍一張照片，自動數零件。照片只在瀏覽器內運算，不會上傳。辨識結果須覆核。</p>
 </header>
 
@@ -115,9 +154,15 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
     <div class="btnrow">
       <label class="btn primary">📷 拍照<input id="camInput" type="file" accept="image/*" capture="environment" hidden></label>
       <label class="btn">🖼️ 選照片<input id="fileInput" type="file" accept="image/*" hidden></label>
+      <button id="grabOpen" class="btn">🎥 從相機拍（電腦）</button>
     </div>
     <div class="field"><label for="partType">零件種類</label><select id="partType"><option value="gold_pin">金色針</option><option value="silver_pin">銀色針</option><option value="back_pin">針（背光黑影）</option><option value="gold_ring">金色圓環</option><option value="other">其他（照進階設定）</option></select></div>
     <div class="muted">先選零件種類再拍。OpenCV 的辨識方式和 AI 要找的東西會自動跟著換。</div>
+  </section>
+
+  <section class="card" id="liveCard">
+    <div class="btnrow"><button id="liveOpen" class="btn primary">📹 即時計數（電腦接相機，邊撥邊數）</button></div>
+    <div class="muted">背光板＋相機接電腦時用：倒針、撥到變綠、掃走，合計自動加總，不用拍照也不用按鍵。</div>
   </section>
 
   <section id="simpleCard" class="card" hidden>
@@ -129,18 +174,20 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
     </div>
     <div id="sNote" class="muted" style="margin-top:6px"></div>
     <div id="rcBox" class="rc">
-      <div class="rc-h"><span>🔁 同一批再拍一次比對</span><label><input id="rcAlways" type="checkbox"> 每一批都拍兩張</label></div>
+      <div class="rc-h"><span>🔁 同一批再拍一次比對</span><label><input id="rcAlways" type="checkbox"> 每一批都拍兩張</label><label><input id="rkAuto" type="checkbox"> 可能不準時跳出提醒</label></div>
       <div id="rcBody" class="muted"></div>
       <div class="btnrow">
         <button id="rcAdd" class="btn small primary">記下這張，再拍一張比對</button>
         <label id="rcCam" class="btn small primary" hidden>📷 拍下一張<input id="rcCamInput" type="file" accept="image/*" capture="environment" hidden></label>
+        <button id="rcGrab" class="btn small primary" hidden>🎥 從相機拍下一張</button>
         <button id="rcClear" class="btn small" hidden>換下一批（結束比對）</button>
       </div>
     </div>
     <div class="btnrow"><button id="sToggle" class="btn small">看 AI 的圖</button><span id="sWhich" class="muted" style="align-self:center">目前：新版的圖</span></div>
     <canvas id="sView"></canvas>
     <div class="btnrow"><button id="sSave" class="btn primary">💾 存下這次結果</button></div>
-    <div class="btnrow"><button id="sCsv" class="btn small">下載全部紀錄 CSV（0 筆）</button></div>
+    <div class="btnrow"><button id="sPack" class="btn">📦 打包給 Claude（紀錄＋照片，一個檔）</button><button id="sCsv" class="btn small">下載全部紀錄 CSV（0 筆）</button></div>
+    <div id="pkInfo" class="muted"></div>
   </section>
 
   <section id="cmpCard" class="card" hidden>
@@ -249,6 +296,45 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
     <p class="muted">第一次開啟要下載約 10MB 的 OpenCV，之後瀏覽器會記住，開啟會比較快。</p>
   </details>
 </main>
+<div id="grabView" class="rk-modal" hidden><div class="grab-box">
+  <div class="grab-h"><b>🎥 從相機拍一張</b><label>相機 <select id="grabCam"></select></label></div>
+  <video id="grabVideo" playsinline muted autoplay></video>
+  <div id="grabMsg" class="muted" style="margin-top:6px"></div>
+  <div class="btnrow"><button id="grabShot" class="btn primary">📷 拍這張，開始算（空白鍵）</button><button id="grabCancel" class="btn">取消</button></div>
+</div></div>
+<div id="rkModal" class="rk-modal" hidden><div id="rkBox" class="rk-box warn">
+  <div id="rkTitle" class="rk-title"></div>
+  <div id="rkBody" class="rk-body"></div>
+  <div class="btnrow"><button id="rkShoot" class="btn primary">📷 搖一下，再拍一張</button><button id="rkSkip" class="btn">這張就好</button></div>
+</div></div>
+<div id="liveView" hidden>
+  <div class="lv-top">
+    <div id="lvTotalBox"><div class="lv-lbl">合計</div><div class="lv-total"><span id="lvTotal">0</span><small>支</small></div><div id="lvEst" class="lv-lbl"></div></div>
+    <div class="lv-plate">盤上 <b id="lvPlate">-</b></div>
+    <div id="lvStatus" class="lv-status">啟動相機中…</div>
+  </div>
+  <div id="lvWarn" class="lv-warn" hidden><span id="lvWarnText"></span><button id="lvWarnAdd" class="btn small">加上估計值</button><button id="lvWarnOk" class="btn small">不加，我知道了</button></div>
+  <div class="lv-steps">① 倒一小撮針，用刷子撥散　② 紅色的撥開，聽到「嗶」＝數好了　③ 掃進杯子（杯子放畫面外），聽到「嗶嗶」＝已加進合計</div>
+  <div class="lv-stage"><canvas id="lvCanvas" width="640" height="360"></canvas><video id="lvVideo" playsinline muted hidden></video></div>
+  <div class="lv-bottom">
+    <button id="lvDone" class="btn small primary">完成這一批</button>
+    <button id="lvReset" class="btn small">歸零重數</button>
+    <button id="lvRelearn" class="btn small">重新學針的大小</button>
+    <label>相機 <select id="lvCam"></select></label>
+    <label><input id="lvSound" type="checkbox" checked> 聲音</label>
+    <span id="lvLog" class="lv-log"></span>
+    <button id="lvClose" class="btn small">✕ 關閉</button>
+  </div>
+  <div id="lvFinish" class="lv-finish" hidden><div class="lv-fbox">
+    <div>這一批合計</div><div class="lv-total"><span id="lvFTotal">0</span><small>支</small></div>
+    <div id="lvFNote" class="muted" style="margin:6px 0"></div>
+    <div class="field"><label for="lvActual">實際數量（知道的話填，用來比較準不準）</label><input id="lvActual" type="number" min="0" step="1" inputmode="numeric"></div>
+    <div class="field"><label for="lvNote">料號／備註（選填）</label><input id="lvNote" type="text"></div>
+    <div class="btnrow"><button id="lvSaveNext" class="btn primary">存紀錄，數下一批</button><button id="lvNext" class="btn">不存，數下一批</button></div>
+    <div class="btnrow"><button id="lvBack" class="btn small">回去繼續數這一批</button></div>
+  </div></div>
+</div>
+
 
 <div id="sheet" class="sheet" hidden>
   <div class="sheet-inner">
@@ -300,7 +386,7 @@ const GEO_MAX_PCS = 25;     // 估計超過 25 顆的大堆不做幾何拆堆（
 const GEO_BUDGET_MS = 15000; // 一張照片最多花 15 秒拆堆，超過的堆維持面積估計
 const ACC_KEY = 'partcount.acc.v1'; // 相容原版累計
 const TEST_KEY = 'partcount.tests.v2';
-const VERSION = '3.9.7';    // 寫進測試紀錄，分析時分得出是哪一版測的
+const VERSION = '4.1.0';    // 寫進測試紀錄，分析時分得出是哪一版測的
 
 /* ===== 狀態 ===== */
 const S = {
@@ -623,6 +709,25 @@ function classify(){
     if(c.cls==='cluster'&&c.lines!==null&&Math.abs(c.lines-c.count)>=1)S.autoIssues.push(c.id);
     total+=c.count;
   }
+  // V4.1 面積補償：針交叉的地方會疊掉一小塊面積，堆越大少越多（模擬照片：8 支一堆平均只算得出 7 支）。
+  // 補多少，用這張照片裡「幾何確定」的堆自己校正：照片模糊、陰影不同，補償量也不同（模糊的照片甚至要少算一點）。
+  // 參考堆少於 3 堆就不補（照舊四捨五入）。幾何確定的堆照舊用幾何的數字。
+  const ref=S.comps.slice(1).filter(c=>c.autoCls==='cluster'&&c.geoSure&&c.geoN>=2&&c.ratio>1.2);
+  let K=1;if(ref.length>=3){K=ref.reduce((s,c)=>s+c.geoN-1,0)/ref.reduce((s,c)=>s+c.ratio-1,0);K=Math.min(1.3,Math.max(0.9,K));}
+  S.areaK=K;S.areaRef=ref.length;S.midPiles=0;
+  for(const c of S.comps.slice(1)){
+    c.rc=null;c.mid=false;
+    if(c.autoCls!=='cluster'||c.geoSure)continue;
+    const rc=1+(c.ratio-1)*K,est=Math.max(1,Math.floor(rc+0.5)),fr=rc-Math.floor(rc);   // 剛好 .5 往上進（交叉通常讓面積變少）
+    const sig=(S.useMode==='pin'?PILE_ERR_PIN:PILE_ERR_GEN)*rc+0.12,g=c.geoN||est;
+    c.rc=rc;c.mid=rc>=1.35&&fr>=0.35&&fr<=0.65;if(c.mid)S.midPiles++;
+    c.auto=est;c.lo=Math.max(1,Math.min(est,g,Math.round(rc-sig)));c.hi=Math.max(est,g,Math.round(rc+sig));
+    c.unsure=c.unsure||c.mid||c.hi>c.lo;
+    c.reason='面積 '+c.ratio.toFixed(2)+' 支'+(K!==1?'，補回交叉疊掉的面積 → '+rc.toFixed(2)+' 支':'')+'，算 '+est+' 支'
+      +(c.mid?'（卡在中間，建議搖一下再拍確認）':'')+'。'+c.reason;
+    if(!S.overrides.has(c.id))c.count=est;
+  }
+  total=S.manualParts.length;for(const c of S.comps.slice(1))total+=c.count||0;
   S.total=total;S.v38Auto=v38;S.geoMs=geoTime();
 }
 
@@ -1193,7 +1298,7 @@ function calc(){
 }
 function updateTest(){const v=$('truth').value,n=Number(v);$('testOut').textContent=v!==''&&Number.isInteger(n)&&n>=0?'自動：新版 '+S.initialTotal+'／舊版 '+S.initialV38+' PCS；目前 '+S.total+' PCS；'+(S.ai?'AI＋幾何 '+S.ai.nGeo+' PCS（AI 原始 '+S.ai.n+'）；':'')+'實際 '+n+' PCS；差值 '+(S.total-n)+' PCS'+(n>0?'；絕對數量誤差率 '+(Math.abs(S.total-n)/n*100).toFixed(2)+'%':''):'輸入實際清點數量，即可比較誤差。';}
 function loadTests(){try{const a=JSON.parse(localStorage.getItem(TEST_KEY)||'[]');return Array.isArray(a)?a:[];}catch(e){return [];}}
-function testCountUI(){$('testExport').textContent='下載測試 CSV（'+S.tests.length+' 筆）';renderCmp();}
+function testCountUI(){$('testExport').textContent='下載測試 CSV（'+S.tests.length+' 筆）';renderCmp();pkInfo();}
 // 一筆測試紀錄：除了總數，也記下誤差可能出在哪裡（單顆、黏在一起的堆、AI），方便之後分析
 function testRecord(n){
   const st=countStats(),A=S.ai,cs=S.comps.slice(1),an=id=>A?(A.per.get(id)||0):0;
@@ -1203,7 +1308,7 @@ function testRecord(n){
     mode:(S.mode==='auto'?'auto-':'')+S.useMode,threshold:S.T,width:S.img.w,height:S.img.h,
     actual:n,automatic:S.initialTotal,final:S.total,delta:S.total-n,error:n?Math.abs(S.total-n)/n*100:null,reviewed:S.reviewed,seconds:S.elapsed,
     singles:st.singles,piles:st.clusters,pile_est:st.clusterSum,unsure:st.unsure,range_lo:st.lo,range_hi:st.hi,manual:st.manual,added:S.manualParts.length,
-    geo_piles:st.geo,geo_pcs:st.geoSum,geo_unsure:cs.filter(c=>c.cls==='cluster'&&c.geoN&&!c.geoSure).length,geo_ms:Math.round(S.geoMs||0),v38_auto:S.initialV38,
+    geo_piles:st.geo,geo_pcs:st.geoSum,geo_unsure:cs.filter(c=>c.cls==='cluster'&&c.geoN&&!c.geoSure).length,geo_ms:Math.round(S.geoMs||0),v38_auto:S.initialV38,area_k:S.areaK!=null?+S.areaK.toFixed(3):'',area_ref:S.areaRef||0,mid_piles:S.midPiles||0,
     unit_px:S.U?Math.round(S.U):'',pin_len:S.profile?+S.profile.L.toFixed(1):'',pin_wid:S.profile?+S.profile.W.toFixed(1):'',ref_n:S.refCount,off_color:S.offColorN,edge_cut:S.edgeN,
     ai:A?A.n:'',ai_delta:A?A.n-n:'',ai_geo:A&&A.n>=5?A.nGeo:'',ai_geo_delta:A&&A.n>=5?A.nGeo-n:'',ai_geo_multi:A?A.geoMulti:'',ai_geo_unsure:A?A.geoUnsure:'',ai_geo_fill:A?A.fill.length:'',ai_geo_ref:A&&A.geoRef?A.geoRef.L.toFixed(1)+'x'+A.geoRef.W.toFixed(1)+'/'+Math.round(A.geoRef.A):'',ai_first:A?A.firstN:'',ai_merged:A?[...A.merged.values()].reduce((a,b)=>a+b,0):'',ai_calls:A?A.calls:''};
   if(A){
@@ -1224,7 +1329,7 @@ const TEST_COLS=['no','part','version','time','file','photo','note','mode','thre
   'singles','piles','pile_est','unsure','range_lo','range_hi','manual','added','unit_px','pin_len','pin_wid','ref_n','off_color','edge_cut',
   'ai','ai_delta','ai_geo','ai_geo_delta','ai_geo_multi','ai_geo_unsure','ai_geo_fill','ai_geo_ref','ai_first','ai_merged','ai_calls','ai_apply','ai_apply_delta','ai_outside','ai_diff','ai_single_miss','ai_single_extra',
   'ai_zoomed','ai_zoom_changed','ai_tiles','ai_max_raw','ai_prompt','ai_thr','ai_seconds','pile_detail',
-  'geo_piles','geo_pcs','geo_unsure','geo_ms','v38_auto','ai_mix','recount','recount_result'];   // V3.9 新增：幾何確定的堆數／顆數、幾何對不上的堆數、拆堆毫秒、V3.8.0 舊算法會算出的數量
+  'geo_piles','geo_pcs','geo_unsure','geo_ms','v38_auto','area_k','area_ref','mid_piles','ai_mix','recount','recount_result','live','live_est','live_moves'];   // V3.9 新增：幾何確定的堆數／顆數、幾何對不上的堆數、拆堆毫秒、V3.8.0 舊算法會算出的數量
 function downloadBlob(blob,name){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);}
 
 
@@ -1260,7 +1365,7 @@ function rcAfterProcess(){   // 新照片算完：比對中就記成下一張；
     const prev=S.rc.shots.map(x=>x.total).sort((a,b)=>a-b),med=prev[Math.floor(prev.length/2)];
     if(picked&&Math.abs(S.total-med)>Math.max(3,0.1*med)&&confirm('這張 '+S.total+' 顆，和比對中的 '+prev.join('、')+' 顆差很多。\n是不是換了一批？\n\n確定：換新的一批，重新開始\n取消：當作同一批的第 '+(S.rc.shots.length+1)+' 張')){
       S.rc=rcAlwaysOn()?{active:true,shots:[rcShot()]}:{active:false,shots:[]};saveRc();queueSimple();
-      toast(rcAlwaysOn()?'已開始新一批的比對':'已結束上一批的比對');return;
+      toast(rcAlwaysOn()?'已開始新一批的比對':'已結束上一批的比對');rkAfter(picked);return;
     }
     S.rc.shots.push(rcShot());const v=rcVerdict();S.rc.active=v.state!=='agree';saveRc();
     toast('已記下第 '+S.rc.shots.length+' 張'+(v.state==='agree'?'：一致 ✓':v.state==='differ'?'：數量不一樣':''));
@@ -1270,14 +1375,14 @@ function rcAfterProcess(){   // 新照片算完：比對中就記成下一張；
     if(rcAlwaysOn()){S.rc={active:true,shots:[rcShot()]};saveRc();}
     else if(S.rc.shots.length){S.rc={active:false,shots:[]};saveRc();}   // 上一批的比對已結束，換新照片就清掉
   }
-  queueSimple();
+  queueSimple();rkAfter(picked);pkSaveShot().catch(e=>console.warn('photo store',e));
 }
 function renderRc(){
   const sh=S.rc.shots,v=rcVerdict(),here=!!(S.img&&S.photoId&&sh.some(x=>x.id===S.photoId));
   $('rcAlways').checked=rcAlwaysOn();
   $('rcAdd').hidden=S.rc.active;$('rcAdd').disabled=!S.img||S.busy;
   $('rcAdd').textContent=sh.length?'重新開始：記下這張':'記下這張，再拍一張比對';
-  $('rcCam').hidden=!S.rc.active;$('rcClear').hidden=!sh.length;
+  $('rcCam').hidden=!S.rc.active||S.lastSrc==='camera';$('rcGrab').hidden=!S.rc.active||S.lastSrc!=='camera';$('rcClear').hidden=!sh.length;
   const body=$('rcBody');
   if(!sh.length){   // 還沒開始比對：看這張需不需要再拍一張
     const rv=S.img?countStats().clusters:0,many=!!(S.img&&S.total>=80),split='這張放了 '+S.total+' 根，有點多；下次可以分兩半拍，再用「累計」加總，每張會更準。';
@@ -1308,7 +1413,7 @@ function renderRc(){
 $('rcAdd').onclick=()=>{
   if(!S.img||!S.photoId||S.busy)return;
   if(S.rc.shots.length&&!confirm('重新開始比對？已記下的 '+S.rc.shots.length+' 張會清掉。'))return;
-  S.rc={active:true,shots:[rcShot()]};saveRc();queueSimple();toast('已記下第 1 張，請搖散後拍第 2 張');
+  S.rc={active:true,shots:[rcShot()]};saveRc();queueSimple();toast('已記下第 1 張，請搖散後拍第 2 張');pkSaveShot().catch(()=>{});
 };
 $('rcClear').onclick=()=>{S.rc={active:false,shots:[]};saveRc();queueSimple();toast('比對已結束，可以換下一批');};
 $('rcAlways').onchange=()=>{try{localStorage.setItem(RC_ALWAYS_KEY,$('rcAlways').checked?'1':'0');}catch(e){}
@@ -1318,12 +1423,12 @@ $('rcCamInput').addEventListener('change',onFilePicked);
 
 /* ===== 比較：舊版／新版／AI，哪一種最準（V3.9.1）===== */
 // 只用自動算出的數量（不含人工修正）。「新版＋AI」：單顆和幾何確定的堆照新版，待確認的堆改用 AI 的數量。
-const CMP_METHODS=[['old','舊版','V3.8：面積 ÷ 一顆'],['neu','新版','V3.9：幾何拆堆'],['ai','AI','SAM 3 原始'],['aig','AI＋幾何','圈的大小是一支幾倍就算幾支；AI 漏圈的單支補上'],['mix','新版＋AI','待確認的堆用 AI 數']];
+const CMP_METHODS=[['old','舊版','V3.8：面積 ÷ 一顆'],['neu','新版','V3.9：幾何拆堆'],['ai','AI','SAM 3 原始'],['aig','AI＋幾何','圈的大小是一支幾倍就算幾支；AI 漏圈的單支補上'],['mix','新版＋AI','待確認的堆用 AI 數'],['live','即時計數','相機邊撥邊數，確認才算']];
 function htmlEsc(t){return String(t).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 // 一筆紀錄 → 各方法的數字（V3.8.0 的紀錄只有舊版；V3.9 起有新版和重算的舊版）
 function cmpVals(r){
   const num=v=>v===''||v==null||!isFinite(+v)?null:+v,p=String(r.version||'').split('.').map(Number),v39=p[0]>3||(p[0]===3&&p[1]>=9);
-  return {actual:num(r.actual),old:v39?num(r.v38_auto):num(r.automatic),neu:v39?num(r.automatic):null,ai:num(r.ai),aig:num(r.ai_geo),mix:v39?num(r.ai_mix):null};
+  return {actual:num(r.actual),old:v39?num(r.v38_auto):num(r.automatic),neu:v39?num(r.automatic):null,ai:num(r.ai),aig:num(r.ai_geo),mix:v39?num(r.ai_mix):null,live:num(r.live)};
 }
 function cmpStats(rows,key){
   const xs=rows.filter(r=>r[key]!==null);if(!xs.length)return null;
@@ -1356,7 +1461,7 @@ function renderCmp(){
   h+='</table>'+verdict;
   const last=rows.slice(-10).reverse(),dd=(v,a)=>v===null?'-':v+(v===a?' ✓':'（'+(v>a?'+':'−')+Math.abs(v-a)+'）');
   h+='<div class="muted" style="margin-top:8px">最近 '+last.length+' 筆（括號是和實際差幾顆）</div><ul class="cmp-list">'
-    +last.map(r=>'<li>'+(r.no?'#'+r.no+' ':'')+htmlEsc(r.part)+'　實際 <b>'+r.actual+'</b>｜舊 '+dd(r.old,r.actual)+'　新 '+dd(r.neu,r.actual)+'　AI '+dd(r.ai,r.actual)+(r.aig!==null?'　AI＋幾何 '+dd(r.aig,r.actual):'')+(r.mix!==null?'　新＋AI '+dd(r.mix,r.actual):'')+'</li>').join('')+'</ul>';
+    +last.map(r=>'<li>'+(r.no?'#'+r.no+' ':'')+htmlEsc(r.part)+'　實際 <b>'+r.actual+'</b>｜舊 '+dd(r.old,r.actual)+'　新 '+dd(r.neu,r.actual)+'　AI '+dd(r.ai,r.actual)+(r.aig!==null?'　AI＋幾何 '+dd(r.aig,r.actual):'')+(r.mix!==null?'　新＋AI '+dd(r.mix,r.actual):'')+(r.live!==null?'　即時 '+dd(r.live,r.actual):'')+'</li>').join('')+'</ul>';
   $('cmpOut').innerHTML=h;
 }
 
@@ -1715,8 +1820,10 @@ function simpleSave(){
   const hh=Math.round(fs*2.2),lab=Math.round(fs*1.8);out.width=w;out.height=hh+imgs.length*(lab+h);
   ctx.fillStyle='#fff';ctx.fillRect(0,0,out.width,out.height);ctx.textBaseline='middle';ctx.fillStyle='#111827';ctx.font='bold '+fs+'px sans-serif';ctx.fillText(title,fs*.5,hh/2);
   imgs.forEach(([name,c],i)=>{const y=hh+i*(lab+h);ctx.fillStyle=i?'#7e22ce':'#166534';ctx.font='bold '+Math.round(fs*.9)+'px sans-serif';ctx.fillText(name,fs*.5,y+lab/2);ctx.drawImage(c,0,y+lab,w,h);});
-  out.toBlob(b=>{if(b)downloadBlob(b,'零件測試_'+no+'_'+t.label+'_'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'_'+p2(d.getHours())+p2(d.getMinutes())+'.jpg');},'image/jpeg',0.88);
-  toast('已存 #'+no+'（共 '+S.tests.length+' 筆），圖片下載中');updateSimple();
+  out.toBlob(b=>{if(!b)return;
+    pkMarkRecord(no,n,b).then(()=>toast('已存 #'+no+'：照片和數字都存好了（共 '+S.tests.length+' 筆）。要給 Claude 時按「📦 打包」'))
+      .catch(()=>{downloadBlob(b,'零件測試_'+no+'_'+t.label+'_'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'_'+p2(d.getHours())+p2(d.getMinutes())+'.jpg');toast('已存 #'+no+'，這台瀏覽器不能存照片，改成下載圖片');});},'image/jpeg',0.88);
+  updateSimple();
 }
 $('partType').onchange=()=>{const prev=localStorage.getItem(PT_KEY)||'gold_pin';
   if(S.file&&S.img&&!allowReprocess()){$('partType').value=prev;return;}
@@ -1810,7 +1917,8 @@ $('accClear').onclick=()=>{if(!S.acc.length||!confirm('確定清除全部累計�
 $('truth').oninput=updateTest;
 $('testSave').onclick=()=>{const v=$('truth').value,n=Number(v);if(!S.img||v===''||!Number.isInteger(n)||n<0){toast('請先輸入實際清點數量');return;}
   if(S.aiBusy&&!confirm('AI 還在跑，現在保存的話 AI 結果不完整。仍要保存？'))return;
-  S.tests.push(testRecord(n));testCountUI();try{localStorage.setItem(TEST_KEY,JSON.stringify(S.tests));toast('已保存測試紀錄（共 '+S.tests.length+' 筆）');}catch(e){toast('本機儲存失敗，請下載 CSV 保留紀錄');}};
+  S.tests.push(testRecord(n));testCountUI();try{localStorage.setItem(TEST_KEY,JSON.stringify(S.tests));toast('已保存測試紀錄（共 '+S.tests.length+' 筆）');}catch(e){toast('本機儲存失敗，請下載 CSV 保留紀錄');}
+  if(S.img)pkMarkRecord(S.tests.length,n,null).catch(()=>{});};
 $('testExport').onclick=()=>{const keys=TEST_COLS;const csv=[keys.join(','),...S.tests.map(a=>keys.map(k=>'"'+String(a[k]??'').replaceAll('"','""')+'"').join(','))].join('\r\n');downloadBlob(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}),'零件計數測試.csv');};
 $('saveBtn').onclick = () => {
   if (!S.img) return;
@@ -1850,6 +1958,417 @@ $('useCur').onclick=()=>{$('cSample').value=S.img?S.total:'';S.calcEst=S.img?cou
 /* ===== 開始 ===== */
 S.acc=loadAcc(); S.tests=loadTests(); S.rc=loadRc(); testCountUI(); renderAcc();
 initOpenCV();
+
+// ===== V4.0 即時計數：相機畫面邊撥邊數（背光黑影用，不需要 OpenCV） =====
+// 操作只有三步：① 倒一小撮針、撥散 ② 紅色的撥開，聽到「嗶」= 數好了 ③ 掃進杯子，聽到「嗶嗶」= 已加進合計。
+// 帳的算法：合計 = 已移走的 + 盤上（確認過的）。盤上確認的數量變少 = 有針被掃走，差額加進「已移走」。
+// 所以可以一次放一撮、也可以分幾次加、留幾支沒掃乾淨也沒關係；只要「掃走」和「倒新的」中間停一下。
+const LIVE_CAM_KEY='partcount.live.cam';
+const LV={on:false,stream:null,timer:0,W:0,H:0,work:null,wctx:null,unit:null,ubuf:[],prevCells:null,
+  lastSig:'',stableN:0,emitted:'',emptyN:0,banked:0,lastC:0,peak:null,estAdded:0,moves:0,warnMiss:0,
+  sound:true,audio:null,log:[],res:null,stable:false,motion:false,ms:0,autoPicked:false};
+
+// ---- 影像處理（純 JavaScript）----
+function lvFrame(){
+  const v=$('lvVideo');if(!v.videoWidth||v.readyState<2)return null;
+  const W=Math.min(1280,v.videoWidth),H=Math.round(v.videoHeight*W/v.videoWidth);
+  if(LV.W!==W||LV.H!==H){LV.W=W;LV.H=H;LV.work=document.createElement('canvas');LV.work.width=W;LV.work.height=H;
+    LV.wctx=LV.work.getContext('2d',{willReadFrequently:true});LV.prevCells=null;const c=$('lvCanvas');c.width=W;c.height=H;}
+  LV.wctx.drawImage(v,0,0,W,H);return LV.wctx.getImageData(0,0,W,H);
+}
+// 找出比背景暗很多的地方（背光下的針是黑影）→ 一塊一塊編號，算面積、長、寬
+function lvBufs(N){const b=LV.bufs;if(b&&b.N===N)return b;
+  return LV.bufs={N,g:new Uint8Array(N),m:new Uint8Array(N),t:new Uint8Array(N),e:new Uint8Array(N),o:new Uint8Array(N),lab:new Int32Array(N)};}
+function lvSegment(id){
+  const W=id.width,H=id.height,N=W*H,d=id.data,bf=lvBufs(N),g=bf.g;
+  for(let i=0,j=0;i<N;i++,j+=4){const r=d[j],gg=d[j+1],b=d[j+2];g[i]=r>gg?(r>b?r:b):(gg>b?gg:b);}
+  // 背景亮度：每 32×32 一格取最亮，往外擴 2 格再平均（一整堆針也不會把背景算暗）
+  const gw=(W+31)>>5,gh=(H+31)>>5,blk=new Uint8Array(gw*gh);
+  for(let y=0;y<H;y++){const row=(y>>5)*gw,o=y*W;for(let x=0;x<W;x++){const k=row+(x>>5),v=g[o+x];if(v>blk[k])blk[k]=v;}}
+  const dil=new Float32Array(gw*gh),bg=new Float32Array(gw*gh);
+  for(let gy=0;gy<gh;gy++)for(let gx=0;gx<gw;gx++){let m=0;
+    for(let yy=Math.max(0,gy-2);yy<=Math.min(gh-1,gy+2);yy++)for(let xx=Math.max(0,gx-2);xx<=Math.min(gw-1,gx+2);xx++){const v=blk[yy*gw+xx];if(v>m)m=v;}dil[gy*gw+gx]=m;}
+  for(let gy=0;gy<gh;gy++)for(let gx=0;gx<gw;gx++){let s=0,n=0;
+    for(let yy=Math.max(0,gy-1);yy<=Math.min(gh-1,gy+1);yy++)for(let xx=Math.max(0,gx-1);xx<=Math.min(gw-1,gx+1);xx++){s+=dil[yy*gw+xx];n++;}bg[gy*gw+gx]=s/n;}
+  // 比背景暗 42% 以上算「針」（雙線性內插背景）
+  const K=0.58,m=bf.m,x0=new Int32Array(W),x1=new Int32Array(W),wx=new Float32Array(W),rowT=new Float32Array(gw);
+  for(let x=0;x<W;x++){let f=(x+.5)/32-.5;if(f<0)f=0;let a=Math.floor(f);if(a>gw-1)a=gw-1;x0[x]=a;x1[x]=Math.min(gw-1,a+1);wx[x]=Math.min(1,f-a);}
+  for(let y=0;y<H;y++){let f=(y+.5)/32-.5;if(f<0)f=0;let a=Math.floor(f);if(a>gh-1)a=gh-1;const b=Math.min(gh-1,a+1),wy=Math.min(1,f-a);
+    for(let gx=0;gx<gw;gx++)rowT[gx]=(bg[a*gw+gx]*(1-wy)+bg[b*gw+gx]*wy)*K;
+    const o=y*W;for(let x=0;x<W;x++){const t=rowT[x0[x]]*(1-wx[x])+rowT[x1[x]]*wx[x];m[o+x]=g[o+x]<t?1:0;}}
+  // 去掉 1～2 點的雜訊（3×3 開運算）
+  const ero=lvMorph(m,W,H,true,bf.t,bf.e),mk=lvMorph(ero,W,H,false,bf.t,bf.o);
+  // 8 連通編號（union-find）
+  const lab=bf.lab,par=[0];let next=1;lab.fill(0);
+  const find=a=>{while(par[a]!==a){par[a]=par[par[a]];a=par[a];}return a;};
+  const join=(a,b)=>{a=find(a);b=find(b);if(a===b)return a;if(a<b){par[b]=a;return a;}par[a]=b;return b;};
+  for(let y=0;y<H;y++){const o=y*W;for(let x=0;x<W;x++){const i=o+x;if(!mk[i])continue;let l=0,q;
+    if(x>0&&(q=lab[i-1]))l=q;
+    if(y>0){if(x>0&&(q=lab[i-W-1]))l=l?join(l,q):q;if((q=lab[i-W]))l=l?join(l,q):q;if(x<W-1&&(q=lab[i-W+1]))l=l?join(l,q):q;}
+    if(!l){l=next++;par.push(l);}lab[i]=l;}}
+  const map=new Int32Array(next);let n=0;for(let k=1;k<next;k++)if(find(k)===k)map[k]=++n;for(let k=1;k<next;k++)map[k]=map[find(k)];
+  const A=new Float64Array(n+1),SX=new Float64Array(n+1),SY=new Float64Array(n+1),SXX=new Float64Array(n+1),SYY=new Float64Array(n+1),SXY=new Float64Array(n+1),
+    BR=new Uint8Array(n+1),cw=(W+15)>>4,ch=(H+15)>>4,cells=new Uint16Array(cw*ch);
+  for(let y=0;y<H;y++){const o=y*W,edgeY=y===0||y===H-1,cr=(y>>4)*cw;for(let x=0;x<W;x++){const i=o+x;let l=lab[i];if(!l)continue;l=map[l];lab[i]=l;
+    A[l]++;SX[l]+=x;SY[l]+=y;SXX[l]+=x*x;SYY[l]+=y*y;SXY[l]+=x*y;if(edgeY||x===0||x===W-1)BR[l]=1;cells[cr+(x>>4)]++;}}
+  const comps=[];
+  for(let l=1;l<=n;l++){const a=A[l],cx=SX[l]/a,cy=SY[l]/a,xx=SXX[l]/a-cx*cx,yy=SYY[l]/a-cy*cy,xy=SXY[l]/a-cx*cy;
+    const h=(xx+yy)/2,dd=Math.sqrt(((xx-yy)/2)**2+xy*xy),l1=h+dd,L=Math.sqrt(12*Math.max(l1,1/12));
+    comps.push({id:l,a,cx,cy,L,Wd:a/L,border:!!BR[l],k:'',n:0});}
+  return {lab,comps,cells};
+}
+function lvMorph(m,W,H,erode,t,o){   // 3×3 侵蝕／膨脹（分兩次一維做）
+  for(let y=0;y<H;y++){const r=y*W;for(let x=0;x<W;x++){const i=r+x,a=x>0?m[i-1]:0,b=x<W-1?m[i+1]:0;t[i]=erode?(m[i]&a&b):(m[i]|a|b);}}
+  for(let y=0;y<H;y++){const r=y*W;for(let x=0;x<W;x++){const i=r+x,a=y>0?t[i-W]:0,b=y<H-1?t[i+W]:0;o[i]=erode?(t[i]&a&b):(t[i]|a|b);}}
+  return o;
+}
+// 畫面有沒有在動：16×16 一格的黑點數，跟上一張比
+function lvMotion(cells){
+  const p=LV.prevCells;LV.prevCells=cells;if(!p||p.length!==cells.length)return true;
+  let d=0,s=0;for(let i=0;i<cells.length;i++){const a=cells[i],b=p[i];s+=a;const k=a>b?a-b:b-a;if(k>3)d+=k-3;}
+  return d/(s+300)>0.04;
+}
+// 學「一支針多大」：最小、而且最多塊大小差不多的那一群（至少 4 支，或全部只有 3 支且一樣大）
+function lvLearn(comps){
+  const cs=comps.filter(c=>!c.border&&c.a>=60);if(cs.length<3)return null;
+  const as=cs.map(c=>c.a).sort((a,b)=>a-b);let best=0,bn=0;
+  for(let i=0;i<as.length;i++){let k=0;for(let j=i;j<as.length&&as[j]<=as[i]*1.3;j++)k++;if(k>bn){bn=k;best=i;}}
+  const lo=as[best],win=cs.filter(c=>c.a>=lo&&c.a<=lo*1.3);
+  if(win.length<4&&!(win.length>=3&&win.length===cs.length))return null;
+  const med=v=>{const b=v.slice().sort((x,y)=>x-y);return b[b.length>>1];};
+  return {A:med(win.map(c=>c.a)),L:med(win.map(c=>c.L)),W:med(win.map(c=>c.Wd))};
+}
+// 每一塊判斷：綠 = 1 支（確定）、藍 = 2 支並排或頭尾相接（確定）、紅 = 要撥開、橘 = 在畫面邊緣、灰 = 手或刷子
+function lvClassify(comps){
+  const u=LV.unit,r={conf:0,est:0,red:0,edge:0,hand:false,pins:0};
+  for(const c of comps){
+    if(c.a<(u?Math.max(15,u.A*0.3):60)){c.k='dust';continue;}
+    if(u&&c.Wd<u.W*0.45&&c.L>u.L*1.2){c.k='line';continue;}   // 又細又長（頭髮、纖維、刮痕、板子邊線）→ 不算
+    if(c.border){if(u&&c.L>u.L*2.5&&c.a<u.A*4){c.k='line';continue;}
+      if(c.a>(u?u.A*4:4000)){c.k='hand';r.hand=true;}else{c.k='edge';c.n=1;r.edge++;r.est++;r.pins++;}continue;}
+    r.pins++;
+    if(!u){c.k='unk';continue;}
+    const q=c.a/u.A,lr=c.L/u.L,wr=c.Wd/u.W;
+    if(q>=0.78&&q<=1.15&&lr<=1.12&&wr<=1.35){c.k='one';c.n=1;r.conf++;r.est++;}
+    else if(Math.abs(q-2)<=0.15&&((lr<=1.3&&wr>=1.5)||(lr>=1.75&&wr<=1.35))){c.k='pair';c.n=2;r.conf+=2;r.est+=2;}
+    else{c.k='red';c.n=Math.max(1,Math.round(q));r.red++;r.est+=c.n;}
+  }
+  return r;
+}
+
+// ---- 記帳：合計 = 已移走的 + 盤上 ----
+function lvBook(res,empty){
+  const confirmed=empty||(res.red===0&&res.edge===0);
+  if(confirmed){
+    const c=empty?0:res.conf,was=LV.lastC;
+    if(c<was){LV.banked+=was-c;LV.moves++;lvLogAdd('掃走 '+(was-c)+' 支 → 合計 '+lvTotal(c));lvBeep('bank');}
+    else if(c>was)lvBeep('ok');
+    if(LV.peak){const p=LV.peak;LV.peak=null;   // 中間有沒確認（紅色／邊緣）的針：如果還沒確認就不見了，提醒
+      if(p.est-p.conf>=2&&c<p.conf+0.5*(p.est-p.conf)){const miss=Math.round(p.est-Math.max(c,was));if(miss>=2)lvWarn(miss);}}
+    LV.lastC=c;
+    if(!empty&&LV.unit){for(const cm of res.comps)if(cm.k==='one')LV.ubuf.push({a:cm.a,L:cm.L,Wd:cm.Wd});   // 確認過的單支，用來微調「一支多大」
+      if(LV.ubuf.length>300)LV.ubuf.splice(0,LV.ubuf.length-300);
+      if(LV.ubuf.length>=20){const med=v=>{const b=v.slice().sort((x,y)=>x-y);return b[b.length>>1];};
+        LV.unit={A:med(LV.ubuf.map(x=>x.a)),L:med(LV.ubuf.map(x=>x.L)),W:med(LV.ubuf.map(x=>x.Wd))};}}
+  }else if(!LV.peak||res.est>LV.peak.est)LV.peak={est:res.est,conf:res.conf};
+}
+function lvTotal(plate){return LV.banked+(plate==null?LV.lastC:plate);}
+
+// ---- 每一張畫面 ----
+function lvStep(){
+  const t0=performance.now(),id=lvFrame();if(!id)return;
+  const seg=lvSegment(id),motion=lvMotion(seg.cells);
+  const bigBorder=seg.comps.some(c=>c.border&&c.a>(LV.unit?LV.unit.A*4:4000));
+  if(!LV.unit&&!motion&&!bigBorder){const u=lvLearn(seg.comps);if(u){LV.unit=u;LV.ubuf=[];lvLogAdd('學好了：一支約 '+Math.round(u.A)+' 點'+(u.A<150?'（針在畫面上太小，相機放大一點會更準）':''));}}
+  const res=lvClassify(seg.comps);res.comps=seg.comps;LV.res=res;LV.motion=motion;
+  LV.handStill=res.hand&&!motion?(LV.handStill||0)+1:0;
+  // 空盤（沒有針、沒有手）連兩張 → 直接當確認的 0（掃完不用等）
+  if(LV.unit&&res.pins===0&&!res.hand){LV.emptyN++;if(LV.emptyN===2&&LV.emitted!=='empty'){LV.emitted='empty';lvBook(res,true);}LV.stableN=0;LV.lastSig='';LV.stable=LV.emptyN>=2;}
+  else{LV.emptyN=0;
+    const still=!res.hand&&!motion,sig=res.conf+'|'+res.est+'|'+res.red+'|'+res.edge;
+    if(!still){LV.stableN=0;LV.lastSig='';LV.emitted='';}
+    else if(sig===LV.lastSig)LV.stableN++;else{LV.lastSig=sig;LV.stableN=1;}
+    LV.stable=!!LV.unit&&LV.stableN>=3;
+    if(LV.stable&&LV.emitted!==sig){LV.emitted=sig;lvBook(res,false);}}
+  lvDraw(id,seg);LV.ms=performance.now()-t0;lvUI();
+}
+function lvTick(){if(!LV.on)return;try{lvStep();}catch(e){console.error(e);lvStatus('bad','處理錯誤：'+e.message);}
+  LV.timer=setTimeout(lvTick,Math.max(60,250-LV.ms));}
+
+// ---- 畫面 ----
+const LV_COL={one:[22,163,74],pair:[37,99,235],red:[220,38,38],edge:[234,88,12],hand:[100,116,139],line:[148,163,184],unk:[14,165,233]};
+function lvDraw(id,seg){
+  const c=$('lvCanvas'),ctx=c.getContext('2d'),lut=new Int16Array(seg.comps.length+1).fill(-1),cols=[];
+  for(const cm of seg.comps){const col=LV_COL[cm.k];if(col){lut[cm.id]=cols.length;cols.push(col);}}
+  const d=id.data,lab=seg.lab;
+  for(let i=0,j=0;i<lab.length;i++,j+=4){const L=lab[i];if(!L)continue;const k=lut[L];if(k<0)continue;const col=cols[k];
+    d[j]=(d[j]*.35+col[0]*.65)|0;d[j+1]=(d[j+1]*.35+col[1]*.65)|0;d[j+2]=(d[j+2]*.35+col[2]*.65)|0;}
+  ctx.putImageData(id,0,0);
+  const fs=Math.max(18,Math.round(LV.W/45));ctx.font='bold '+fs+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=5;ctx.lineJoin='round';
+  for(const cm of seg.comps){const t=cm.k==='pair'?'2':cm.k==='red'?(cm.n>1?'≈'+cm.n+'?':'?'):cm.k==='edge'?'?':'';if(!t)continue;
+    const y=Math.max(fs,cm.cy-fs*1.1);ctx.strokeStyle='#fff';ctx.strokeText(t,cm.cx,y);ctx.fillStyle=cm.k==='pair'?'#1d4ed8':cm.k==='edge'?'#c2410c':'#b91c1c';ctx.fillText(t,cm.cx,y);}
+}
+function lvStatus(cls,txt){const el=$('lvStatus');el.className='lv-status '+cls;el.textContent=txt;}
+function lvUI(){
+  const r=LV.res;if(!r)return;
+  const ok=LV.stable&&r.red===0&&r.edge===0&&!r.hand;
+  $('lvTotal').textContent=lvTotal(ok?(LV.emptyN>=2?0:r.conf):null);
+  $('lvTotalBox').classList.toggle('dim',!ok);
+  $('lvPlate').textContent=!LV.unit?'-':ok?(LV.emptyN>=2?0:r.conf):(r.hand||LV.motion?'…':'≈'+r.est+'?');
+  $('lvEst').textContent=LV.estAdded?'（含估計 '+LV.estAdded+' 支）':'';
+  if(!LV.unit&&!(r.hand&&LV.handStill>=16))lvStatus('learn',r.pins?'先撥散 5 支以上的針，讓程式學一支有多大':'倒一小撮針到背光板上，撥散');
+  else if(r.hand&&LV.handStill>=16)lvStatus('edge','畫面邊上有一大塊黑色一直不動（板子邊框、杯子？）→ 移開或調整相機，讓畫面全是背光板');
+  else if(r.hand)lvStatus('wait','✋ 手或刷子在畫面裡…');
+  else if(LV.motion)lvStatus('wait','移動中…');
+  else if(r.red)lvStatus('bad','撥開紅色的針（'+r.red+' 處）');
+  else if(r.edge)lvStatus('edge','畫面邊緣有針，撥到中間或掃走');
+  else if(ok&&LV.emptyN>=2)lvStatus('learn','盤上是空的 → 倒下一撮');
+  else if(ok)lvStatus('ok','✓ 盤上 '+r.conf+' 支，數好了 → 掃進杯子');
+  else lvStatus('wait','等一下…');
+  $('lvLog').textContent=LV.log.slice(-3).join('　｜　');
+}
+function lvLogAdd(t){LV.log.push(t);if(LV.log.length>30)LV.log.shift();}
+function lvWarn(miss){LV.warnMiss=miss;$('lvWarnText').textContent='⚠ 剛剛約 '+miss+' 支（紅色或邊緣的）還沒確認就被移走了，沒有算進合計。';
+  $('lvWarnAdd').textContent='加上 '+miss+' 支（估計）';$('lvWarn').hidden=false;lvLogAdd('約 '+miss+' 支沒確認就移走');lvBeep('warn');}
+function lvBeep(kind){
+  if(!LV.sound)return;
+  try{const a=LV.audio||(LV.audio=new (window.AudioContext||window.webkitAudioContext)()),t=a.currentTime;
+    const tone=(f,st,du)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.connect(g);g.connect(a.destination);
+      g.gain.setValueAtTime(0.0001,t+st);g.gain.exponentialRampToValueAtTime(0.3,t+st+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+st+du);o.start(t+st);o.stop(t+st+du+0.03);};
+    if(kind==='ok')tone(1320,0,0.12);else if(kind==='bank'){tone(990,0,0.1);tone(1480,0.15,0.15);}else{tone(330,0,0.3);tone(330,0.4,0.3);}}catch(e){}
+}
+
+// ---- 相機 ----
+function lvCamScore(l){l=(l||'').toLowerCase();let s=0;
+  if(/capture|hdmi|usb video|usb3|cam link|ezcap|video capture/.test(l))s+=2;
+  if(/integrated|webcam|front|facetime|hd uvc|built-in|內建|内建/.test(l))s-=2;return s;}
+async function lvCams(){try{return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');}catch(e){return [];}}
+async function lvStartCam(devId){
+  lvStopCam();
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){lvStatus('bad','這個瀏覽器不能用相機（請用電腦上的 Chrome 或 Edge，網址要是 https）');return false;}
+  const want={video:{width:{ideal:1920},height:{ideal:1080}},audio:false};if(devId)want.video.deviceId={exact:devId};
+  try{LV.stream=await navigator.mediaDevices.getUserMedia(want);}
+  catch(e){if(devId){try{LV.stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}catch(e2){e=e2;LV.stream=null;}}
+    if(!LV.stream){lvStatus('bad',e.name==='NotAllowedError'?'沒有允許使用相機：請在網址列左邊的圖示允許相機':'打不開相機（'+e.name+'）：確認擷取卡有插好、其他程式（相機、OBS）先關掉');return false;}}
+  const v=$('lvVideo');v.srcObject=LV.stream;try{await v.play();}catch(e){}
+  const ds=await lvCams(),tr=LV.stream.getVideoTracks()[0],cur=tr&&tr.getSettings?tr.getSettings().deviceId:'';
+  $('lvCam').innerHTML=ds.map((d,i)=>'<option value="'+htmlEsc(d.deviceId)+'">'+htmlEsc(d.label||('相機 '+(i+1)))+'</option>').join('');
+  if(cur)$('lvCam').value=cur;
+  // 第一次用：有兩支以上相機時，自動挑像擷取卡的那支（之後記住你選的）
+  if(!devId&&!LV.autoPicked&&ds.length>1){LV.autoPicked=true;const best=ds.slice().sort((a,b)=>lvCamScore(b.label)-lvCamScore(a.label))[0];
+    if(best&&best.deviceId&&best.deviceId!==cur&&lvCamScore(best.label)>lvCamScore((ds.find(d=>d.deviceId===cur)||{}).label))return lvStartCam(best.deviceId);}
+  LV.prevCells=null;return true;
+}
+function lvStopCam(){if(LV.stream){LV.stream.getTracks().forEach(t=>t.stop());LV.stream=null;}const v=$('lvVideo');if(v)v.srcObject=null;}
+function lvResetCount(keepUnit){LV.banked=0;LV.lastC=0;LV.peak=null;LV.estAdded=0;LV.moves=0;LV.log=[];LV.emitted='';LV.lastSig='';LV.stableN=0;LV.emptyN=0;
+  $('lvWarn').hidden=true;if(!keepUnit){LV.unit=null;LV.ubuf=[];}}
+async function lvOpen(){
+  $('liveView').hidden=false;document.body.style.overflow='hidden';lvStatus('wait','啟動相機中…');
+  try{if(!LV.audio)LV.audio=new (window.AudioContext||window.webkitAudioContext)();LV.audio.resume&&LV.audio.resume();}catch(e){}
+  let saved='';try{saved=localStorage.getItem(LIVE_CAM_KEY)||'';}catch(e){}
+  const ok=await lvStartCam(saved);if(!ok)return;
+  LV.on=true;clearTimeout(LV.timer);lvTick();
+}
+function lvClose(){LV.on=false;clearTimeout(LV.timer);lvStopCam();$('liveView').hidden=true;$('lvFinish').hidden=true;document.body.style.overflow='';}
+function lvSave(){
+  const v=$('lvActual').value,act=v!==''&&Number.isInteger(+v)&&+v>=0?+v:'',total=lvTotal(),t=partType(),no=S.tests.length+1;
+  const rec={no,part:t.label,version:VERSION,time:new Date().toISOString(),mode:'live',note:('#'+no+' 即時計數 '+$('lvNote').value.trim()).trim(),
+    actual:act,live:total,live_est:LV.estAdded,live_moves:LV.moves,delta:act!==''?total-act:'',error:act?Math.abs(total-act)/act*100:'',unit_px:LV.unit?Math.round(LV.unit.A):''};
+  S.tests.push(rec);testCountUI();try{localStorage.setItem(TEST_KEY,JSON.stringify(S.tests));}catch(e){toast('本機儲存失敗，請下載 CSV 保留紀錄');}
+  toast('已存 #'+no+'：即時計數 '+total+' 支'+(act!==''?'（實際 '+act+'）':''));
+}
+$('liveOpen').onclick=lvOpen;
+$('lvClose').onclick=lvClose;
+$('lvReset').onclick=()=>{if(lvTotal()===0||confirm('合計歸零，重新數？'))lvResetCount(true);lvUI();};
+$('lvRelearn').onclick=()=>{LV.unit=null;LV.ubuf=[];lvStatus('learn','重新學：撥散 5 支以上的針');};
+$('lvCam').onchange=async()=>{const id=$('lvCam').value;try{localStorage.setItem(LIVE_CAM_KEY,id);}catch(e){}LV.autoPicked=true;await lvStartCam(id);};
+$('lvSound').onchange=()=>{LV.sound=$('lvSound').checked;};
+$('lvWarnAdd').onclick=()=>{LV.banked+=LV.warnMiss;LV.estAdded+=LV.warnMiss;lvLogAdd('加上估計 '+LV.warnMiss+' 支');$('lvWarn').hidden=true;lvUI();};
+$('lvWarnOk').onclick=()=>{$('lvWarn').hidden=true;};
+$('lvDone').onclick=()=>{$('lvFTotal').textContent=lvTotal();$('lvFNote').textContent=(LV.estAdded?'其中 '+LV.estAdded+' 支是估計的。':'')+(LV.res&&(LV.res.red||LV.res.edge)?'盤上還有沒確認的針（紅色／邊緣），沒算進去。':'');
+  $('lvActual').value='';$('lvFinish').hidden=false;};
+$('lvBack').onclick=()=>{$('lvFinish').hidden=true;};
+$('lvSaveNext').onclick=()=>{lvSave();lvResetCount(false);$('lvFinish').hidden=true;lvUI();};
+$('lvNext').onclick=()=>{lvResetCount(false);$('lvFinish').hidden=true;lvUI();};
+$('partType').addEventListener('change',()=>{LV.unit=null;LV.ubuf=[];});   // 換零件種類就重新學大小
+
+
+/* ===== V4.1 可能不準 → 跳出提示「搖一下，再拍一張」===== */
+// 算完一張新照片：有疊在一起、算不準的堆，或新舊算法差 2 支以上 → 跳出提示，按一下就開相機拍第 2 張。
+// 第 2 張算完自動比對：一樣 → 「✓ 數好了」；不一樣 → 請拍第 3 張，看哪個數字出現兩次；3 張都不一樣 → 建議分兩份拍。
+const RK_AUTO_KEY='partcount.riskprompt';
+function rkAutoOn(){try{return localStorage.getItem(RK_AUTO_KEY)!=='0';}catch(e){return true;}}   // 預設開
+function rcRisk(){
+  if(!S.img)return null;
+  const st=countStats(),why=[],o=S.initialV38,n=S.initialTotal,d=(o!=null&&n!=null)?Math.abs(o-n):0;
+  if(st.clusters)why.push('有 <b>'+st.clusters+'</b> 堆疊在一起（標「?」），算不準');
+  if(d>=2)why.push('兩種算法差 <b>'+d+'</b> 支（舊版 '+o+'、新版 '+n+'）');
+  if(S.midPiles)why.push('有 <b>'+S.midPiles+'</b> 堆算出來卡在中間（像 7.5 支），可能差 1 支');
+  if(st.hi>st.lo)why.push('這張可能是 <b>'+st.lo+'～'+st.hi+'</b> 支');
+  return why.length?{why,clusters:st.clusters}:null;
+}
+function rkShow(kind,v){
+  S.rkKind=kind;const sh=S.rc.shots,vals=sh.map(x=>x.total),box=$('rkBox');let title='',body='',shoot='',skip='';
+  if(kind==='risk'){
+    box.className='rk-box warn';title='⚠ 這張可能不準';
+    body='<ul>'+v.why.map(x=>'<li>'+x+'</li>').join('')+'</ul>請把盤子<b>輕輕搖一下</b>（或用刷子撥一撥），讓疊住的針換個位置，再從正上方拍一張。程式會自動比對兩張，數字一樣就可以相信。'
+      +(v.clusters<=2?'<br><span class="muted">只有 1～2 堆的話，也可以點那一堆自己數。</span>':'');
+    shoot='📷 搖一下，再拍一張';skip='這張就好';
+  }else if(kind==='again'){
+    box.className='rk-box warn';title='請再拍一張比對';
+    body='這一批先記下 <b>'+vals[0]+'</b> 支。請把盤子輕輕搖一下，再拍第 2 張。';shoot='📷 搖一下，拍第 2 張';skip='先不要';
+  }else if(kind==='agree'){
+    const idx=sh.map((x,i)=>x.total===v.value?i+1:0).filter(Boolean);
+    box.className='rk-box ok';title='✓ 數好了：'+v.value+' 支';
+    body=(sh.length===2?'兩張':'第 '+idx.join('、')+' 張')+'都是 <b>'+v.value+'</b> 支，數字可以相信。';skip='好';
+  }else{
+    const n=sh.length;box.className='rk-box bad';title=n===2?'兩張不一樣':'還沒有兩張一樣';
+    body='目前：'+vals.map((x,i)=>'第 '+(i+1)+' 張 <b>'+x+'</b>').join('、')+' 支。<br>'
+      +(n>=3?'拍了 '+n+' 張還不一致，可能針太多或疊太多。建議<b>分成兩份</b>分別拍，再用「累計」加總，會快很多。<br>':'')
+      +(n>=3?'或':'請')+'再搖一下，拍第 '+(n+1)+' 張，看哪個數字出現兩次。';
+    shoot='📷 再搖一下，拍第 '+(n+1)+' 張';skip='不拍了';
+  }
+  $('rkTitle').textContent=title;$('rkBody').innerHTML=body;
+  $('rkShoot').textContent=shoot;$('rkShoot').hidden=!shoot;$('rkSkip').textContent=skip;
+  $('rkModal').hidden=false;
+}
+function rkHide(){$('rkModal').hidden=true;}
+function rkAfter(picked){
+  if(!picked||!S.img||!S.photoId)return;
+  const sh=S.rc.shots,here=sh.some(x=>x.id===S.photoId);
+  if(here&&(S.rc.active||sh.length>=2)){   // 比對中：第 1 張（每一批都拍兩張）→ 請拍第 2 張；之後 → 一致或不一致
+    if(sh.length<2){rkShow('again');return;}
+    const v=rcVerdict();rkShow(v.state==='agree'?'agree':'differ',v);return;
+  }
+  if(!rkAutoOn())return;
+  const r=rcRisk();if(r)rkShow('risk',r);
+}
+$('rkShoot').onclick=()=>{
+  if(!S.rc.active){S.rc={active:true,shots:[rcShot()]};saveRc();queueSimple();}   // 還沒開始比對：這張當第 1 張
+  rkHide();pkSaveShot().catch(()=>{});if(S.lastSrc==='camera')grabOpen();else $('rcCamInput').click();
+};
+$('rkSkip').onclick=rkHide;
+$('rkAuto').checked=rkAutoOn();
+$('rkAuto').onchange=()=>{try{localStorage.setItem(RK_AUTO_KEY,$('rkAuto').checked?'1':'0');}catch(e){}};
+
+
+/* ===== V4.1 電腦接相機：直接拍一張來算（不用存檔、不用找資料夾）===== */
+// 用即時計數同一條相機線路（擷取卡）。拍完相機保持開著，下一張（例如「搖一下再拍」）馬上就能拍。
+async function grabOpen(){
+  $('grabView').hidden=false;$('grabMsg').textContent='開啟相機中…';
+  if(!LV.stream||!LV.stream.active){let saved='';try{saved=localStorage.getItem(LIVE_CAM_KEY)||'';}catch(e){}
+    const ok=await lvStartCam(saved);if(!ok){$('grabMsg').textContent=$('lvStatus').textContent;return;}}
+  const v=$('grabVideo');v.srcObject=LV.stream;try{await v.play();}catch(e){}
+  $('grabCam').innerHTML=$('lvCam').innerHTML;$('grabCam').value=$('lvCam').value;
+  $('grabMsg').textContent='把針倒好、手移開，按「拍這張」或空白鍵。畫面不是相機的話，右上角換相機。';
+}
+function grabClose(stop){$('grabView').hidden=true;if(stop&&!LV.on){$('grabVideo').srcObject=null;lvStopCam();}}
+async function grabShot(){
+  const v=$('grabVideo');if(!v.videoWidth){toast('相機還沒準備好，等一下再按');return;}
+  if(S.busy){toast('還在計算上一張，請稍等');return;}
+  const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.92));if(!blob){toast('拍照失敗，請再按一次');return;}
+  const d=new Date(),p=x=>String(x).padStart(2,'0');
+  const f=new File([blob],'相機_'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.jpg',{type:'image/jpeg'});
+  S.lastSrc='camera';grabClose(false);onFilePicked({target:{files:[f],value:''}});
+}
+$('grabOpen').onclick=grabOpen;$('grabShot').onclick=grabShot;$('grabCancel').onclick=()=>grabClose(true);
+$('rcGrab').onclick=grabOpen;
+$('grabCam').onchange=async()=>{const id=$('grabCam').value;try{localStorage.setItem(LIVE_CAM_KEY,id);}catch(e){}LV.autoPicked=true;
+  await lvStartCam(id);$('grabVideo').srcObject=LV.stream;try{await $('grabVideo').play();}catch(e){}};
+document.addEventListener('keydown',e=>{if(!$('grabView').hidden&&(e.code==='Space'||e.code==='Enter')&&!/SELECT|INPUT/.test((e.target||{}).tagName||'')){e.preventDefault();grabShot();}});
+$('camInput').addEventListener('change',()=>{S.lastSrc='file';});$('fileInput').addEventListener('change',()=>{S.lastSrc='file';});
+$('rcCamInput').addEventListener('change',()=>{S.lastSrc='file';});
+
+
+/* ===== V4.1 打包給 Claude：照片和數字一起存，一鍵下載一個 ZIP ===== */
+// 每張算過的照片（含「搖一下再拍」的每一張）自動存在這台電腦／手機的瀏覽器裡：程式實際分析的那張圖、各種算法的數字。
+// 「存下這次結果」時再加上實際數量和結果圖。按「📦 打包」→ 下載一個 ZIP（紀錄.csv、照片清單.csv、照片、結果圖），直接傳給 Claude。
+// 只打包還沒打包過的；一包最多約 24 MB，超過就分成下一包。最多保留最近 300 張，舊的自動刪掉。
+const PK_DB='partcount-photos',PK_STORE='photos',PK_MAX=300,PK_LIMIT=24*1024*1024;
+let pkDbP=null;
+function pkDb(){return pkDbP||(pkDbP=new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('no indexedDB'));
+  const r=indexedDB.open(PK_DB,1);r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains(PK_STORE))db.createObjectStore(PK_STORE,{keyPath:'id'});};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>{pkDbP=null;rej(r.error);};}));}
+function pkReq(r){return new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function pkGet(id){const db=await pkDb();return pkReq(db.transaction(PK_STORE).objectStore(PK_STORE).get(id));}
+async function pkAll(){const db=await pkDb();return pkReq(db.transaction(PK_STORE).objectStore(PK_STORE).getAll());}
+async function pkPutMany(arr){const db=await pkDb();const tx=db.transaction(PK_STORE,'readwrite'),st=tx.objectStore(PK_STORE);arr.forEach(x=>st.put(x));
+  return new Promise((res,rej)=>{tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error);});}
+async function pkDelMany(ids){const db=await pkDb();const tx=db.transaction(PK_STORE,'readwrite'),st=tx.objectStore(PK_STORE);ids.forEach(id=>st.delete(id));
+  return new Promise((res,rej)=>{tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}
+function pkTime(d){const p=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());}
+function pkStamp(d){const p=x=>String(x).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds());}
+function pkImgBlob(){   // 程式實際分析的那張（工作尺寸），存成 JPEG
+  return new Promise(res=>{try{const W=S.img.w,H=S.img.h,c=document.createElement('canvas');c.width=W;c.height=H;
+    c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(S.img.rgba),W,H),0,0);c.toBlob(b=>res(b),'image/jpeg',0.9);}catch(e){res(null);}});}
+async function pkSaveShot(){
+  if(!S.img||!S.photoId)return;
+  const id=S.photoId,st=countStats(),old=await pkGet(id).catch(()=>null),img=(old&&old.img)||await pkImgBlob();
+  const inRc=S.rc.shots.findIndex(x=>x.id===id);
+  const x=Object.assign(old||{t:new Date().toISOString(),exported:false},{id,name:S.fileName||'',src:S.lastSrc||'file',part:partType().label,mode:S.useMode,w:S.img.w,h:S.img.h,
+    old:S.initialV38,neu:S.initialTotal,review:st.clusters,lo:st.lo,hi:st.hi,area_k:S.areaK!=null?+S.areaK.toFixed(3):'',area_ref:S.areaRef||0,mid:S.midPiles||0,
+    batch:inRc>=0?S.rc.shots[0].id:'',shot:inRc>=0?inRc+1:'',img});
+  await pkPutMany([x]);
+  const all=await pkAll();if(all.length>PK_MAX){all.sort((a,b)=>a.t<b.t?-1:1);await pkDelMany(all.slice(0,all.length-PK_MAX).map(a=>a.id));}
+  pkInfo();
+}
+async function pkMarkRecord(no,actual,resultBlob){   // 「存下這次結果」：這張照片加上紀錄編號、實際數量、結果圖
+  if(!S.img||!S.photoId)throw new Error('no photo');
+  let x=await pkGet(S.photoId);if(!x){await pkSaveShot();x=await pkGet(S.photoId);}if(!x)throw new Error('store failed');
+  x.rec=no;x.actual=actual;if(S.ai){x.ai=S.ai.n;x.ai_geo=S.ai.nGeo;}if(resultBlob)x.result=resultBlob;x.exported=false;
+  await pkPutMany([x]);pkInfo();
+}
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=CRC_T[(c^u8[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+async function zipBlob(files){   // 不壓縮的 ZIP（照片本來就是壓縮過的 JPEG），檔名用 UTF-8
+  const enc=new TextEncoder(),parts=[],central=[];let off=0,csize=0;
+  const d=new Date(),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(),tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+  for(const f of files){
+    const name=enc.encode(f.name),data=f.data instanceof Blob?new Uint8Array(await f.data.arrayBuffer()):enc.encode(f.data),crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(10,tm,true);h.setUint16(12,dt,true);
+    h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);parts.push(h.buffer,name,data);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(12,tm,true);c.setUint16(14,dt,true);
+    c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+    central.push(c.buffer,name);off+=30+name.length+data.length;csize+=46+name.length;
+  }
+  const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,csize,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...central,e.buffer],{type:'application/zip'});
+}
+function pkCsv(keys,rows){return '﻿'+[keys.join(','),...rows.map(a=>keys.map(k=>'"'+String(a[k]??'').replaceAll('"','""')+'"').join(','))].join('\r\n');}
+async function pkExport(){
+  let all;try{all=await pkAll();}catch(e){toast('這台瀏覽器不能存照片，只能下載 CSV');$('testExport').click();return;}
+  const todo=all.filter(x=>!x.exported).sort((a,b)=>a.t<b.t?-1:1);
+  if(!todo.length&&!S.tests.length){toast('還沒有照片或紀錄可以打包');return;}
+  const used=[];let size=0;
+  for(const x of todo){const add=(x.img?x.img.size:0)+(x.result?x.result.size:0);if(used.length&&size+add>PK_LIMIT)break;size+=add;used.push(x);}
+  const files=[],list=[];
+  for(const x of used){const d=new Date(x.t),base=pkStamp(d)+(x.rec?'_紀錄'+x.rec:'')+'_新版'+x.neu+(x.actual!=null&&x.actual!==''?'_實際'+x.actual:'');
+    if(x.img)files.push({name:'照片/'+base+'.jpg',data:x.img});if(x.result)files.push({name:'結果圖/'+base+'_結果.jpg',data:x.result});
+    list.push(Object.assign({},x,{file:x.img?'照片/'+base+'.jpg':'',result_file:x.result?'結果圖/'+base+'_結果.jpg':'',time:pkTime(d)}));}
+  const left=todo.length-used.length,d=new Date();
+  files.unshift({name:'紀錄.csv',data:pkCsv(TEST_COLS,S.tests)});
+  files.push({name:'照片清單.csv',data:pkCsv(['time','file','result_file','rec','actual','neu','old','ai','ai_geo','review','lo','hi','mid','area_k','area_ref','part','mode','src','batch','shot','name','w','h','id'],list)});
+  files.push({name:'說明.txt',data:'零件拍照計數 '+VERSION+' 資料包（'+pkTime(d)+'）\r\n\r\n'
+    +'紀錄.csv：所有「存下這次結果」的紀錄（實際數量、舊版、新版、AI…）。\r\n'
+    +'照片清單.csv：這一包裡每張照片的自動數字；rec＝對應的紀錄編號，batch／shot＝同一批搖一下再拍的第幾張。\r\n'
+    +'照片／：程式實際分析的那張圖。結果圖／：存紀錄時的結果畫面。\r\n\r\n把這個 ZIP 檔直接傳給 Claude 就可以分析。\r\n'
+    +(left?'\r\n還有 '+left+' 張照片沒放進這一包（太大了），請再按一次「打包」下載下一包。\r\n':'')});
+  const zip=await zipBlob(files);
+  downloadBlob(zip,'零件計數資料_'+pkStamp(d)+'.zip');
+  used.forEach(x=>{x.exported=true;});if(used.length)await pkPutMany(used);
+  toast('已下載資料包：'+used.length+' 張照片、'+S.tests.length+' 筆紀錄（'+(zip.size/1048576).toFixed(1)+' MB）'+(left?'；還有 '+left+' 張，請再按一次':''));
+  pkInfo();
+}
+async function pkInfo(){
+  try{const all=await pkAll(),todo=all.filter(x=>!x.exported),mb=todo.reduce((s,x)=>s+(x.img?x.img.size:0)+(x.result?x.result.size:0),0)/1048576;
+    $('pkInfo').textContent='已存 '+all.length+' 張照片；還沒打包 '+todo.length+' 張（約 '+mb.toFixed(1)+' MB）。';
+    $('sPack').textContent='📦 打包給 Claude（'+todo.length+' 張照片＋'+S.tests.length+' 筆紀錄）';}
+  catch(e){$('pkInfo').textContent='這台瀏覽器不能存照片：打包只會有紀錄 CSV。';}
+}
+$('sPack').onclick=()=>{$('sPack').disabled=true;pkExport().catch(e=>{console.error(e);toast('打包失敗：'+e.message);}).finally(()=>{$('sPack').disabled=false;});};
+pkInfo();
+
 </script>
 </body>
 </html>
