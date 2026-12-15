@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>零件拍照計數 V4.1.0</title>
+<title>零件拍照計數 V4.1.1</title>
 <style>
   :root {
     --bg: #f3f4f6; --card: #fff; --text: #111827; --muted: #6b7280; --line: #e5e7eb;
@@ -135,15 +135,27 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
 .rk-body{font-size:17px;line-height:1.6}.rk-body ul{margin:4px 0 8px;padding-left:22px}
 .rk-box .btnrow{margin-top:12px}.rk-box .btn{font-size:18px;padding:12px 16px}
 
-.grab-box{background:#fff;border-radius:16px;padding:14px;width:min(960px,100%);max-height:96vh;overflow:auto}
-.grab-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:18px;margin-bottom:8px}
-#grabVideo{width:100%;max-height:62vh;background:#000;border-radius:10px;display:block}
-.grab-box .btn{font-size:18px;padding:12px 18px}
+.grab-full{position:fixed;inset:0;z-index:70;background:#0f172a;display:flex;gap:10px;padding:8px}
+.grab-full[hidden]{display:none}
+.grab-stage{flex:1 1 auto;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center}
+#grabVideo{display:block;background:#000;outline:3px solid #22c55e;max-width:100%;max-height:100%}
+.grab-side{width:230px;flex:none;display:flex;flex-direction:column;gap:8px;color:#e2e8f0;font-size:15px;line-height:1.45;overflow:auto}
+.grab-side h3{margin:0;font-size:18px;color:#fff}
+.grab-side label{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.grab-side select{width:100%;font-size:14px;padding:6px;border-radius:8px}
+.grab-side .btn{flex:0 0 auto;font-size:17px;padding:12px 10px;width:100%}
+.grab-side #grabShot{flex:1 1 auto;min-height:96px;font-size:21px;flex-direction:column;gap:2px}
+#grabShot small{font-size:14px;font-weight:normal;opacity:.85}
+.grab-res{font-size:13px;color:#94a3b8}
+.grab-tip{background:rgba(34,197,94,.14);border:1px solid rgba(34,197,94,.55);border-radius:10px;padding:8px 10px}
+#grabMsg{color:#cbd5e1;font-size:13px}
+@media (max-width:700px),(max-aspect-ratio:1/1){.grab-full{flex-direction:column}.grab-side{width:auto;flex-direction:row;flex-wrap:wrap;align-items:stretch}
+  .grab-side h3,.grab-side label,.grab-res,.grab-tip,#grabMsg{flex:1 1 100%}.grab-side .btn{flex:1 1 30%;width:auto}.grab-side #grabShot{flex:1 1 100%;min-height:60px}}
 </style>
 </head>
 <body>
 <header>
-  <h1>零件拍照計數 V4.1.0</h1>
+  <h1>零件拍照計數 V4.1.1</h1>
   <p class="sub">拍一張照片，自動數零件。照片只在瀏覽器內運算，不會上傳。辨識結果須覆核。</p>
 </header>
 
@@ -296,12 +308,19 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
     <p class="muted">第一次開啟要下載約 10MB 的 OpenCV，之後瀏覽器會記住，開啟會比較快。</p>
   </details>
 </main>
-<div id="grabView" class="rk-modal" hidden><div class="grab-box">
-  <div class="grab-h"><b>🎥 從相機拍一張</b><label>相機 <select id="grabCam"></select></label></div>
-  <video id="grabVideo" playsinline muted autoplay></video>
-  <div id="grabMsg" class="muted" style="margin-top:6px"></div>
-  <div class="btnrow"><button id="grabShot" class="btn primary">📷 拍這張，開始算（空白鍵）</button><button id="grabCancel" class="btn">取消</button></div>
-</div></div>
+<div id="grabView" class="grab-full" hidden>
+  <div id="grabStage" class="grab-stage"><video id="grabVideo" playsinline muted autoplay></video></div>
+  <div class="grab-side">
+    <h3>🎥 從相機拍一張</h3>
+    <label>相機<select id="grabCam"></select></label>
+    <div id="grabRes" class="grab-res"></div>
+    <div class="grab-tip"><b>綠框裡</b>就是會拍到的範圍。針要<b>全部在框裡</b>，四邊留一點空；碰到邊緣的針不會算。</div>
+    <div id="grabMsg"></div>
+    <button id="grabShot" class="btn primary">📷 拍這張，開始算<small>（空白鍵）</small></button>
+    <button id="grabFull" class="btn">⛶ 全螢幕（畫面更大）</button>
+    <button id="grabCancel" class="btn">取消</button>
+  </div>
+</div>
 <div id="rkModal" class="rk-modal" hidden><div id="rkBox" class="rk-box warn">
   <div id="rkTitle" class="rk-title"></div>
   <div id="rkBody" class="rk-body"></div>
@@ -386,7 +405,7 @@ const GEO_MAX_PCS = 25;     // 估計超過 25 顆的大堆不做幾何拆堆（
 const GEO_BUDGET_MS = 15000; // 一張照片最多花 15 秒拆堆，超過的堆維持面積估計
 const ACC_KEY = 'partcount.acc.v1'; // 相容原版累計
 const TEST_KEY = 'partcount.tests.v2';
-const VERSION = '4.1.0';    // 寫進測試紀錄，分析時分得出是哪一版測的
+const VERSION = '4.1.1';    // 寫進測試紀錄，分析時分得出是哪一版測的
 
 /* ===== 狀態 ===== */
 const S = {
@@ -2214,6 +2233,10 @@ function rkShow(kind,v){
     body='<ul>'+v.why.map(x=>'<li>'+x+'</li>').join('')+'</ul>請把盤子<b>輕輕搖一下</b>（或用刷子撥一撥），讓疊住的針換個位置，再從正上方拍一張。程式會自動比對兩張，數字一樣就可以相信。'
       +(v.clusters<=2?'<br><span class="muted">只有 1～2 堆的話，也可以點那一堆自己數。</span>':'');
     shoot='📷 搖一下，再拍一張';skip='這張就好';
+  }else if(kind==='edge'){
+    box.className='rk-box warn';title='⚠ 有針碰到畫面邊緣';
+    body='畫面<b>'+v.sides.join('、')+'邊</b>有 <b>'+v.n+'</b> 處針只拍到一部分（約 '+v.pins+' 支），<b>沒有算進總數</b>，畫面外可能還有針。<br>請把針<b>往中間撥</b>，四邊留一點空，再拍一張。';
+    shoot='📷 撥好了，重拍這張';skip='這張就好';
   }else if(kind==='again'){
     box.className='rk-box warn';title='請再拍一張比對';
     body='這一批先記下 <b>'+vals[0]+'</b> 支。請把盤子輕輕搖一下，再拍第 2 張。';shoot='📷 搖一下，拍第 2 張';skip='先不要';
@@ -2233,7 +2256,23 @@ function rkShow(kind,v){
   $('rkModal').hidden=false;
 }
 function rkHide(){$('rkModal').hidden=true;}
+// V4.1.1：碰到畫面邊緣的針（只拍到一部分）沒有算進總數，畫面外可能還有 → 請撥到中間再拍
+function edgeInfo(){
+  if(!S.img||!S.U||!S.ignoreBorder)return null;
+  const W=S.img.w,H=S.img.h,side=new Set();let n=0,pins=0;
+  for(const c of S.comps.slice(1)){
+    if(!c||!c.border||c.area<.3*S.U||c.area>30*S.U||c.w>.5*W||c.h>.5*H||!colorOk(c))continue;   // 大片的是背景或盤子邊，不算
+    n++;pins+=Math.max(1,Math.round(c.area/S.U));
+    if(c.x<=0)side.add('左');if(c.x+c.w>=W)side.add('右');if(c.y<=0)side.add('上');if(c.y+c.h>=H)side.add('下');
+  }
+  return n?{n,pins,sides:[...side]}:null;
+}
 function rkAfter(picked){
+  if(!picked||!S.img||!S.photoId)return;
+  if(rkAutoOn()){const e=edgeInfo();if(e){S.rkEdgePicked=picked;rkShow('edge',e);return;}}   // 先處理碰到邊緣：這張不完整
+  rkAfterMain(picked);
+}
+function rkAfterMain(picked){
   if(!picked||!S.img||!S.photoId)return;
   const sh=S.rc.shots,here=sh.some(x=>x.id===S.photoId);
   if(here&&(S.rc.active||sh.length>=2)){   // 比對中：第 1 張（每一批都拍兩張）→ 請拍第 2 張；之後 → 一致或不一致
@@ -2244,10 +2283,15 @@ function rkAfter(picked){
   const r=rcRisk();if(r)rkShow('risk',r);
 }
 $('rkShoot').onclick=()=>{
+  if(S.rkKind==='edge'){   // 這張不完整：不列入比對，直接重拍
+    const i=S.rc.shots.findIndex(x=>x.id===S.photoId);
+    if(i>=0){S.rc.shots.splice(i,1);S.rc.active=S.rc.shots.length>0;saveRc();queueSimple();pkSaveShot().catch(()=>{});}   // 存的照片也改成不屬於這一批
+    rkHide();if(S.lastSrc==='camera')grabOpen();else $('rcCamInput').click();return;
+  }
   if(!S.rc.active){S.rc={active:true,shots:[rcShot()]};saveRc();queueSimple();}   // 還沒開始比對：這張當第 1 張
   rkHide();pkSaveShot().catch(()=>{});if(S.lastSrc==='camera')grabOpen();else $('rcCamInput').click();
 };
-$('rkSkip').onclick=rkHide;
+$('rkSkip').onclick=()=>{const k=S.rkKind;rkHide();if(k==='edge')rkAfterMain(S.rkEdgePicked);};
 $('rkAuto').checked=rkAutoOn();
 $('rkAuto').onchange=()=>{try{localStorage.setItem(RK_AUTO_KEY,$('rkAuto').checked?'1':'0');}catch(e){}};
 
@@ -2259,8 +2303,9 @@ async function grabOpen(){
   if(!LV.stream||!LV.stream.active){let saved='';try{saved=localStorage.getItem(LIVE_CAM_KEY)||'';}catch(e){}
     const ok=await lvStartCam(saved);if(!ok){$('grabMsg').textContent=$('lvStatus').textContent;return;}}
   const v=$('grabVideo');v.srcObject=LV.stream;try{await v.play();}catch(e){}
+  grabFit();grabFullLabel();
   $('grabCam').innerHTML=$('lvCam').innerHTML;$('grabCam').value=$('lvCam').value;
-  $('grabMsg').textContent='把針倒好、手移開，按「拍這張」或空白鍵。畫面不是相機的話，右上角換相機。';
+  $('grabMsg').textContent='把針倒好、手移開，按「拍這張」或空白鍵。畫面不對的話，從上面的「相機」換一支。';
 }
 function grabClose(stop){$('grabView').hidden=true;if(stop&&!LV.on){$('grabVideo').srcObject=null;lvStopCam();}}
 async function grabShot(){
@@ -2272,10 +2317,23 @@ async function grabShot(){
   const f=new File([blob],'相機_'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'.jpg',{type:'image/jpeg'});
   S.lastSrc='camera';grabClose(false);onFilePicked({target:{files:[f],value:''}});
 }
+// V4.1.1：相機畫面依比例放到最大（不留黑邊），綠框就是拍得到的範圍
+function grabFit(){
+  if($('grabView').hidden)return;
+  const v=$('grabVideo'),st=$('grabStage'),vw=v.videoWidth,vh=v.videoHeight,sw=st.clientWidth,sh=st.clientHeight;
+  if(!vw||!vh||!sw||!sh){v.style.width='100%';v.style.height='auto';return;}
+  const k=Math.min(sw/vw,sh/vh);v.style.width=Math.floor(vw*k)+'px';v.style.height=Math.floor(vh*k)+'px';
+  $('grabRes').textContent='相機畫面 '+vw+'×'+vh+(vw<1280?'（解析度偏低，針會比較小）':'');
+}
+function grabFullLabel(){$('grabFull').textContent=document.fullscreenElement?'⛶ 離開全螢幕':'⛶ 全螢幕（畫面更大）';}
+$('grabFull').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>{});}catch(e){}$('grabFull').blur();};
+$('grabVideo').addEventListener('loadedmetadata',grabFit);$('grabVideo').addEventListener('resize',grabFit);
+window.addEventListener('resize',grabFit);document.addEventListener('fullscreenchange',()=>{grabFit();grabFullLabel();});
 $('grabOpen').onclick=grabOpen;$('grabShot').onclick=grabShot;$('grabCancel').onclick=()=>grabClose(true);
 $('rcGrab').onclick=grabOpen;
 $('grabCam').onchange=async()=>{const id=$('grabCam').value;try{localStorage.setItem(LIVE_CAM_KEY,id);}catch(e){}LV.autoPicked=true;
-  await lvStartCam(id);$('grabVideo').srcObject=LV.stream;try{await $('grabVideo').play();}catch(e){}};
+  await lvStartCam(id);$('grabVideo').srcObject=LV.stream;try{await $('grabVideo').play();}catch(e){}
+  $('grabCam').blur();grabFit();};
 document.addEventListener('keydown',e=>{if(!$('grabView').hidden&&(e.code==='Space'||e.code==='Enter')&&!/SELECT|INPUT/.test((e.target||{}).tagName||'')){e.preventDefault();grabShot();}});
 $('camInput').addEventListener('change',()=>{S.lastSrc='file';});$('fileInput').addEventListener('change',()=>{S.lastSrc='file';});
 $('rcCamInput').addEventListener('change',()=>{S.lastSrc='file';});
@@ -2307,7 +2365,7 @@ async function pkSaveShot(){
   const id=S.photoId,st=countStats(),old=await pkGet(id).catch(()=>null),img=(old&&old.img)||await pkImgBlob();
   const inRc=S.rc.shots.findIndex(x=>x.id===id);
   const x=Object.assign(old||{t:new Date().toISOString(),exported:false},{id,name:S.fileName||'',src:S.lastSrc||'file',part:partType().label,mode:S.useMode,w:S.img.w,h:S.img.h,
-    old:S.initialV38,neu:S.initialTotal,review:st.clusters,lo:st.lo,hi:st.hi,area_k:S.areaK!=null?+S.areaK.toFixed(3):'',area_ref:S.areaRef||0,mid:S.midPiles||0,
+    old:S.initialV38,neu:S.initialTotal,review:st.clusters,lo:st.lo,hi:st.hi,area_k:S.areaK!=null?+S.areaK.toFixed(3):'',area_ref:S.areaRef||0,mid:S.midPiles||0,edge:(edgeInfo()||{pins:0}).pins,
     batch:inRc>=0?S.rc.shots[0].id:'',shot:inRc>=0?inRc+1:'',img});
   await pkPutMany([x]);
   const all=await pkAll();if(all.length>PK_MAX){all.sort((a,b)=>a.t<b.t?-1:1);await pkDelMany(all.slice(0,all.length-PK_MAX).map(a=>a.id));}
@@ -2348,7 +2406,7 @@ async function pkExport(){
     list.push(Object.assign({},x,{file:x.img?'照片/'+base+'.jpg':'',result_file:x.result?'結果圖/'+base+'_結果.jpg':'',time:pkTime(d)}));}
   const left=todo.length-used.length,d=new Date();
   files.unshift({name:'紀錄.csv',data:pkCsv(TEST_COLS,S.tests)});
-  files.push({name:'照片清單.csv',data:pkCsv(['time','file','result_file','rec','actual','neu','old','ai','ai_geo','review','lo','hi','mid','area_k','area_ref','part','mode','src','batch','shot','name','w','h','id'],list)});
+  files.push({name:'照片清單.csv',data:pkCsv(['time','file','result_file','rec','actual','neu','old','ai','ai_geo','review','lo','hi','mid','edge','area_k','area_ref','part','mode','src','batch','shot','name','w','h','id'],list)});
   files.push({name:'說明.txt',data:'零件拍照計數 '+VERSION+' 資料包（'+pkTime(d)+'）\r\n\r\n'
     +'紀錄.csv：所有「存下這次結果」的紀錄（實際數量、舊版、新版、AI…）。\r\n'
     +'照片清單.csv：這一包裡每張照片的自動數字；rec＝對應的紀錄編號，batch／shot＝同一批搖一下再拍的第幾張。\r\n'
