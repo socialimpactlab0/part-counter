@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>零件拍照計數 V4.1.4</title>
+<title>零件拍照計數 V4.3.2</title>
 <style>
   :root {
     --bg: #f3f4f6; --card: #fff; --text: #111827; --muted: #6b7280; --line: #e5e7eb;
@@ -125,6 +125,18 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
 .lv-fbox .lv-total{color:#15803d}
 .lv-fbox input{font-size:17px;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;flex:1 1 160px;min-width:0}
 
+/* V4.2 信心指數 */
+.cf{margin-top:10px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:#f9fafb}
+.cf-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.cf-lbl{font-size:15px;color:var(--muted);font-weight:700}
+.cf-pct{font-size:40px;font-weight:800;line-height:1}
+.cf-adv{font-size:18px;font-weight:700;flex:1 1 200px}
+.cf-bar{position:relative;height:12px;border-radius:999px;background:#e5e7eb;margin:8px 0 4px;overflow:hidden}
+.cf-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:currentColor}
+.cf-bar u{position:absolute;left:90%;top:0;bottom:0;width:2px;background:#111827}
+.cf-why{font-size:14px;color:var(--text)}.cf-why:empty{display:none}
+.cf.good{border-color:#16a34a;background:#f0fdf4;color:#15803d}.cf.mid{border-color:#f59e0b;background:#fffbeb;color:#b45309}.cf.low{border-color:#dc2626;background:#fef2f2;color:#b91c1c}
+.cf details{font-size:13px;color:var(--muted);margin-top:4px}
 /* V4.1 可能不準 → 跳出提示，請搖一下再拍 */
 .rk-modal{position:fixed;inset:0;z-index:70;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px}
 .rk-modal[hidden]{display:none}
@@ -156,12 +168,37 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
 .tb-row .btn{flex:0 0 auto;font-size:16px;padding:10px 16px}
 .tb-q{display:flex;align-items:center;gap:10px;margin:12px 0 4px;font-size:18px;font-weight:700}
 .tb-q input{width:140px;font-size:26px;padding:6px 10px;border:2px solid #2563eb;border-radius:10px}
-#grabTb{color:#bfdbfe;font-weight:700}
+#grabTb{color:#bfdbfe;font-weight:700}#grabTb small{display:block;font-size:13px;font-weight:400;color:#e2e8f0}
+/* V4.3 每張照片選擺法 */
+.tb-arr{font-size:14px;color:#334155}.tb-arr:empty{display:none}.tb-arr b{font-size:15px}.tb-arr .no,.arr-n .no{color:#b45309}.tb-arr .yes{color:#15803d}
+.arr{border:2px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:10px}.arr[hidden]{display:none}
+.arr.todo{border-color:#f59e0b;background:#fffbeb}
+.arr-q{font-size:16px;font-weight:700;margin-bottom:6px}.arr-q small{font-size:13px;font-weight:400;color:var(--muted)}
+.arr-bs{display:flex;gap:8px}
+.arr-b{flex:1 1 0;min-width:0;font:inherit;font-size:18px;font-weight:700;line-height:1.25;padding:9px 4px;border-radius:10px;border:2px solid #cbd5e1;background:#fff;color:#111827;cursor:pointer}
+.arr-q.q2{margin-top:8px;font-size:15px}
+.arr-c{flex:1 1 0;min-width:0;font:inherit;font-size:16px;font-weight:600;line-height:1.25;padding:7px 4px;border-radius:999px;border:2px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer}
+.arr-c.on{background:#0f766e;border-color:#0f766e;color:#fff}
+.arr-done{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:16px;font-weight:700;color:#15803d}.arr-done[hidden]{display:none}
+.arr-done .btn{flex:0 0 auto;font-size:17px;padding:10px 18px}
+.arr-b small{display:block;font-size:12px;font-weight:400;color:#64748b}
+.arr-b.on{background:#2563eb;border-color:#2563eb;color:#fff}.arr-b.on small{color:#dbeafe}
+.rk-box{max-height:100%;overflow:auto}.rk-box .arr{margin:10px 0 0}
+#tbModal .rk-box{width:min(780px,100%)}
+#tbList{max-height:44vh;overflow:auto;margin-top:8px}
+.arr-r{display:flex;align-items:center;gap:10px;padding:3px 6px;border-radius:10px;border:2px solid transparent}.arr-r+.arr-r{margin-top:2px}
+.arr-r.todo{border-color:#f59e0b;background:#fffbeb}
+.arr-r img{width:78px;height:44px;object-fit:cover;border-radius:6px;background:#e5e7eb;flex:none}
+.arr-r .arr-n{flex:none;width:66px;font-size:14px;line-height:1.35}.arr-r .arr-n b{font-size:17px}
+.arr-r .arr-bs{flex:1 1 auto;gap:6px}.arr-r .arr-b{font-size:16px;padding:8px 2px}.arr-r .arr-c{font-size:14px;padding:7px 2px}
+.tb-f{display:flex;flex-wrap:wrap;align-items:center;gap:0 26px}.tb-q #tbPn{width:200px;font-size:20px;padding:9px 10px}#tbPnSame{flex:0 0 auto;margin-top:12px}#tbPnSame[hidden]{display:none}
+#tbWarn{color:#b45309;font-weight:700;margin-top:6px}#tbWarn:empty,#tbMiss:empty{display:none}
+@media (max-width:640px){.arr-r{flex-wrap:wrap}.arr-r .arr-bs{flex:1 1 100%}.arr-r .arr-n{flex:1 1 auto}}
 </style>
 </head>
 <body>
 <header>
-  <h1>零件拍照計數 V4.1.4</h1>
+  <h1>零件拍照計數 V4.3.2</h1>
   <p class="sub">拍一張照片，自動數零件。照片只在瀏覽器內運算，不會上傳。辨識結果須覆核。</p>
 </header>
 
@@ -184,12 +221,19 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
   </section>
 
   <section id="simpleCard" class="card" hidden>
-    <div class="tb-row"><span id="tbInfo">🧪 第 1 批</span><button id="tbEnd" class="btn primary">🏁 這一批結束</button></div>
+    <div class="tb-row"><div><span id="tbInfo">🧪 第 1 批</span><div id="tbArr" class="tb-arr"></div></div><button id="tbEnd" class="btn primary">🏁 這一批結束</button></div>
+    <div id="arrBox" class="arr" hidden></div>
     <div class="trio">
       <div class="tri"><div class="tl">舊版</div><div id="sOld" class="tn">-</div><div id="sOldD" class="td"></div></div>
       <div class="tri"><div class="tl">新版</div><div id="sCv" class="tn">-</div><div id="sCvD" class="td"></div></div>
       <div class="tri"><div class="tl">AI＋幾何</div><div id="sAi" class="tn">-</div><div id="sAiD" class="td"></div></div>
       <div class="tri"><div class="tl">實際</div><input id="sTruth" class="tn-in" type="number" min="0" step="1" inputmode="numeric" placeholder="填"></div>
+    </div>
+    <div id="cfBox" class="cf" hidden>
+      <div class="cf-top"><span id="cfLbl" class="cf-lbl">這張的信心</span><span id="cfPct" class="cf-pct"></span><span id="cfAdv" class="cf-adv"></span></div>
+      <div id="cfBarW" class="cf-bar"><i id="cfBar"></i><u></u></div>
+      <div id="cfWhy" class="cf-why"></div>
+      <details><summary>信心是什麼意思？</summary>信心 90%＝同樣情況的照片，10 張大約有 9 張總數<b>完全正確</b>（一支都不差）。到 90%（黑線）就不用再拍。<br>完全被壓住、照片上看不到的針，或沒拍進畫面的針，信心算不到；重要的批次還是請搖一下多拍一張，程式會把幾張合起來算。</details>
     </div>
     <div id="sNote" class="muted" style="margin-top:6px"></div>
     <div id="rcBox" class="rc">
@@ -223,11 +267,11 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
     <div id="info" class="muted"></div>
     <div id="warn" class="warn" hidden></div>
     <div class="legend">
-      <span><i class="sw g"></i>單顆</span><span><i class="sw t"></i>黏在一起・幾何已拆開（✓）</span><span><i class="sw o"></i>黏在一起（估計，待覆核）</span>
+      <span><i class="sw g"></i>單顆</span><span><i class="sw t"></i>黏在一起・已確認（✓）</span><span><i class="sw o"></i>黏在一起（估計，待覆核）</span>
       <span><i class="sw b"></i>手動修改</span><span><i class="sw x"></i>不計</span>
     </div>
     <div class="field" style="justify-content:space-between;margin:4px 0 0">
-      <span class="muted">點區塊修正；青綠色「✓」是幾何已拆開的堆（白線是找到的每一根），橘色為待覆核（標「?」的優先），藍色為人工修正。</span>
+      <span class="muted">點區塊修正；青綠色「✓」是已確認的堆（有白線的是逐根擺出來的），橘色為待覆核（標「?」的優先），藍色為人工修正。</span>
       <button id="viewBtn" class="btn small">放大零件區</button>
     </div>
     <div class="btnrow"><button id="nextPileBtn" class="btn primary" hidden>下一個待覆核區</button></div>
@@ -309,7 +353,9 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
       <li>手機從正上方拍，零件不要碰到照片邊緣（碰到邊緣的會被跳過）。</li>
       <li>光線均勻，避免手機或手的影子。不一定要底光板，白紙＋均勻光線就可以。</li>
       <li>一張放幾十到一兩百顆最好。數量多就分幾張拍，每張按「加入累計」。</li>
-      <li><b>平常拍一張就夠。</b>有「?」堆或重要批次，再按「記下這張，再拍一張比對」：把零件<b>搖散、換個擺法</b>再拍，兩次數量一樣才算數；不一樣就拍第三張，看哪個數字出現兩次。只換手機角度沒有用。想每批都拍兩張，就勾「每一批都拍兩張」。</li>
+      <li><b>背光黑影：至少讓 5 支針單獨分開。</b>程式靠它們知道「一支有多大」，太少時信心會打折。圖上的紅框「✗」是不像針的東西，沒有算進總數，請拿開。</li>
+      <li><b>看信心決定要不要再拍（背光黑影）。</b>信心 90% 以上，一張就夠；不到 90%，搖一下再拍一張，程式會把幾張合起來算信心。其他零件種類：有「?」堆或重要批次，再按「記下這張，再拍一張比對」：把零件<b>搖散、換個擺法</b>再拍，兩次數量一樣才算數；不一樣就拍第三張，看哪個數字出現兩次。只換手機角度沒有用。想每批都拍兩張，就勾「每一批都拍兩張」。</li>
+      <li><b>收集測試資料時，每一批三種都拍：攤開、集中、交叉，每種至少 2 張。</b>拍一張，輕輕搖一下盤子，再拍一張，然後換下一種。每拍一張，就在「這張的針是怎麼放的？」選一種；稍微失焦、有灰塵、碰到盒邊時也點一下。忘了選，按「這一批結束」時還可以補。</li>
       <li>拍完看一下標示圖：綠色是單顆，青綠色「✓」是幾何已拆開的堆，橘色是要你確認的估計值，點一下可以改成正確數量。</li>
     </ul>
     <p class="muted">第一次開啟要下載約 10MB 的 OpenCV，之後瀏覽器會記住，開啟會比較快。</p>
@@ -332,13 +378,18 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
 <div id="tbModal" class="rk-modal" hidden><div class="rk-box ok">
   <div id="tbTitle" class="rk-title"></div>
   <div id="tbBody"></div>
-  <label class="tb-q">實際是幾支？<input id="tbActual" type="number" min="0" step="1" inputmode="numeric" placeholder="例如 100"></label>
+  <div id="tbList"></div>
+  <div id="tbMiss" class="muted"></div>
+  <div class="tb-f"><label class="tb-q">料號？<input id="tbPn" type="text" autocomplete="off" spellcheck="false" list="tbPnList" placeholder="例如 A123-4"></label><button type="button" id="tbPnSame" class="btn small" hidden></button>
+  <label class="tb-q">實際是幾支？<input id="tbActual" type="number" min="0" step="1" inputmode="numeric" placeholder="例如 100"></label></div><datalist id="tbPnList"></datalist>
   <div class="muted">填你自己數的（或秤重算的）真正數量。</div>
+  <div id="tbWarn"></div>
   <div class="btnrow"><button id="tbSave" class="btn primary">✓ 存好，結束這一批</button><button id="tbSkip" class="btn">不知道數量，直接結束</button><button id="tbCancel" class="btn small">取消</button></div>
 </div></div>
 <div id="rkModal" class="rk-modal" hidden><div id="rkBox" class="rk-box warn">
   <div id="rkTitle" class="rk-title"></div>
   <div id="rkBody" class="rk-body"></div>
+  <div id="rkArr" class="arr" hidden></div>
   <div class="btnrow"><button id="rkShoot" class="btn primary">📷 搖一下，再拍一張</button><button id="rkSkip" class="btn">這張就好</button></div>
 </div></div>
 <div id="liveView" hidden>
@@ -422,7 +473,7 @@ const GEO_MAX_PCS = 25;     // 估計超過 25 顆的大堆不做幾何拆堆（
 const GEO_BUDGET_MS = 15000; // 一張照片最多花 15 秒拆堆，超過的堆維持面積估計
 const ACC_KEY = 'partcount.acc.v1'; // 相容原版累計
 const TEST_KEY = 'partcount.tests.v2';
-const VERSION = '4.1.4';    // 寫進測試紀錄，分析時分得出是哪一版測的
+const VERSION = '4.3.2';    // 寫進測試紀錄，分析時分得出是哪一版測的
 
 /* ===== 狀態 ===== */
 const S = {
@@ -524,6 +575,46 @@ async function decodeImage(file, maxDim) {
 }
 
 /* ===== OpenCV 影像處理 ===== */
+// V4.1.6 背光用：整張照片偏亮（反光、曝光過度）時，針也會變灰。估計偏亮多少（0＝正常，0.3＝最黑的地方也有三成亮），門檻跟著調。
+// 最黑的 0.01% 和 0.1% 幾乎一樣黑，才表示「針就是這麼黑」；差很多時只是針很少，不調。
+function veilOf(imgData) {
+  const o = imgData.data, n = o.length / 4, h = new Uint32Array(256);
+  for (let i = 0; i < o.length; i += 4) h[Math.max(o[i], o[i + 1], o[i + 2])]++;
+  const at = (q) => { let a = 0; for (let v = 0; v < 256; v++) { a += h[v]; if (a >= n * q) return v; } return 255; };
+  const lit = Math.max(1, at(0.5)), r0 = at(0.0001) / lit, r1 = at(0.001) / lit;
+  return r1 - r0 <= 0.08 ? Math.min(0.6, Math.max(0, r0 - 0.08)) : 0;
+}
+// V4.1.5 背光用：針擠得很密時，中值濾波會把「黑針」當成背景，反過來把針和針中間的亮縫當成零件，整堆就算錯或被跳過。
+// 做法：在縮小圖上找出明顯比附近暗的點（針），換成附近背光的平均顏色，再去估背景。
+// V4.1.6：cv 的記憶體在途中可能擴充，擴充後先前取得的 .data 會失效，所以先複製一份，之後每次都重新取。
+function fillDark(small, k, veil) {
+  const w = small.cols, h = small.rows, N = w * h, src = new Uint8Array(small.data), mats = [];
+  const M = (m) => { mats.push(m); return m; };
+  try {
+    const top = new Uint8Array(N);
+    for (let i = 0, j = 0; i < N; i++, j += 3) top[i] = Math.max(src[j], src[j + 1], src[j + 2]);
+    const v = M(new cv.Mat(h, w, cv.CV_8UC1)); v.data.set(top);
+    const loc = M(new cv.Mat()), ker = M(cv.Mat.ones(k, k, cv.CV_8U));
+    const vs = M(new cv.Mat()); cv.medianBlur(v, vs, 5);                  // 先去掉小亮點（滑鼠游標、反光）
+    cv.dilate(vs, loc, ker);
+    const near = new Uint8Array(loc.data), bright = new Float32Array(N);
+    for (let i = 0; i < N; i++) bright[i] = top[i] < (0.7 + 0.3 * veil) * near[i] ? 0 : 1;
+    const ok = M(new cv.Mat(h, w, cv.CV_32FC1)); ok.data32F.set(bright);
+    const ok2 = M(new cv.Mat()), e3 = M(cv.Mat.ones(3, 3, cv.CV_8U)); cv.erode(ok, ok2, e3);   // 針的邊緣也不要算進背景
+    const good = new Float32Array(ok2.data32F);
+    const size = new cv.Size(2 * k + 1, 2 * k + 1), cnt = M(new cv.Mat()); cv.blur(ok2, cnt, size);
+    const part = new Float32Array(cnt.data32F), one = new Float32Array(N), out = new Uint8Array(src);
+    const a = M(new cv.Mat(h, w, cv.CV_32FC1)), m = M(new cv.Mat());
+    for (let c = 0; c < 3; c++) {
+      for (let i = 0; i < N; i++) one[i] = good[i] > 0.5 ? src[i * 3 + c] : 0;
+      a.data32F.set(one); cv.blur(a, m, size);
+      const avg = m.data32F;
+      for (let i = 0; i < N; i++) if (good[i] <= 0.5 && part[i] > 0.02) out[i * 3 + c] = Math.round(avg[i] / part[i]);
+    }
+    small.data.set(out);
+  } finally { mats.forEach((m) => { try { m.delete(); } catch (e) {} }); }
+}
+
 // 第一步：估計背景（白紙）的顏色，算出每個像素和背景差多少
 function computeDiff(imgData) {
   const w = imgData.width, h = imgData.height, mats = [];
@@ -535,9 +626,17 @@ function computeDiff(imgData) {
     const sw = Math.max(8, Math.round(w / 4)), sh = Math.max(8, Math.round(h / 4));
     const small = M(new cv.Mat()); cv.resize(blur, small, new cv.Size(sw, sh), 0, 0, cv.INTER_AREA);
     let k = Math.round(Math.max(sw, sh) / BG_KERNEL_FRAC); if (k % 2 === 0) k += 1; k = Math.max(3, k);
+    const backlit = $('partType').value === 'back_pin', veil = backlit ? veilOf(imgData) : 0;
+    if (backlit) fillDark(small, k, veil);                                      // V4.1.5：先把黑針塗成旁邊的背光顏色，再估背景
     const bgS = M(new cv.Mat()); cv.medianBlur(small, bgS, k);           // 中值濾波：把零件抹掉，只剩背景
+    let floorT = 0;
+    if (backlit) {                                                        // V4.1.6：針很少時，自動門檻會掉到背景紋路裡（1 支算成幾千支）→ 至少要比背光暗 27%
+      const hist = new Uint32Array(256), q = bgS.data, n = bgS.cols * bgS.rows;
+      for (let i = 0, j = 0; i < n; i++, j += 3) hist[Math.max(q[j], q[j + 1], q[j + 2])]++;
+      for (let v = 0, a = 0; v < 256; v++) { a += hist[v]; if (a >= n / 2) { floorT = Math.round(0.27 * (1 - veil) * v); break; } }
+    }
     const bg = M(new cv.Mat()); cv.resize(bgS, bg, new cv.Size(w, h), 0, 0, cv.INTER_LINEAR);
-    const d3 = M(new cv.Mat()); cv.absdiff(blur, bg, d3);                 // 和背景的差異
+    const d3 = M(new cv.Mat()); if (backlit) cv.subtract(bg, blur, d3); else cv.absdiff(blur, bg, d3);   // 背光：只找比背景暗的                // 和背景的差異
     const mv = new cv.MatVector(); mats.push(mv); cv.split(d3, mv);
     const c0 = M(mv.get(0)), c1 = M(mv.get(1)), c2 = M(mv.get(2));
     const diff = new cv.Mat(); cv.max(c0, c1, diff); cv.max(diff, c2, diff); // 取 R/G/B 三色中差最多的
@@ -548,7 +647,12 @@ function computeDiff(imgData) {
     for(let i=0,j=0;i<chroma.length;i++,j+=3){
       warm[i]=bd[j]-bd[j+2]; chroma[i]=warm[i]-(gd[j]-gd[j+2]);
     }
-    return { diff, otsu, chroma, warm };
+    let dark = null;
+    if (backlit) {                                                        // V4.1.6：真的黑（亮度不到背光的 46%）。實測針的核心最高 38%，盒子邊緣的線最低 55%
+      dark = new Uint8Array(w * h); const gb = bg.data, o = imgData.data, K = 0.46 + 0.54 * veil;
+      for (let i = 0, j = 0, q = 0; i < dark.length; i++, j += 3, q += 4) dark[i] = Math.max(o[q], o[q + 1], o[q + 2]) <= K * Math.max(gb[j], gb[j + 1], gb[j + 2]) ? 1 : 0;
+    }
+    return { diff, otsu, chroma, warm, floorT, dark };
   } finally { mats.forEach((m) => { try { m.delete(); } catch (e) {} }); }
 }
 
@@ -584,15 +688,16 @@ function segment(T) {
     cv.morphologyEx(mask,mask,cv.MORPH_CLOSE,ker);
     const labels=M(new cv.Mat()),stats=M(new cv.Mat()),cents=M(new cv.Mat());
     const n=cv.connectedComponentsWithStats(mask,labels,stats,cents,8,cv.CV_32S);
-    S.labels=new Int32Array(labels.data32S); const st=stats.data32S,ce=cents.data64F;
+    S.labels=new Int32Array(labels.data32S); const st=new Int32Array(stats.data32S),ce=new Float64Array(cents.data64F);   // V4.1.6：複製出來，記憶體擴充也不會失效
     // 每一塊的平均顏色：用來排除桌面、標籤、手這類顏色和零件不同的東西
-    const sum=new Float64Array(n*3),rgba=S.img.rgba,Lb=S.labels;
+    const sum=new Float64Array(n*3),blk=new Float64Array(n),rgba=S.img.rgba,Lb=S.labels;
+    if(S.dark)for(let p=0;p<Lb.length;p++)if(Lb[p]&&S.dark[p])blk[Lb[p]]++;
     for(let p=0,q=0;p<Lb.length;p++,q+=4){const l=Lb[p];if(l){const k=l*3;sum[k]+=rgba[q];sum[k+1]+=rgba[q+1];sum[k+2]+=rgba[q+2];}}
     S.comps=[null];
     for(let i=1;i<n;i++){
       const x=st[i*5],y=st[i*5+1],bw=st[i*5+2],bh=st[i*5+3],area=st[i*5+4];
       const c={id:i,x,y,w:bw,h:bh,area,cx:ce[i*2],cy:ce[i*2+1],border:x<=0||y<=0||x+bw>=w||y+bh>=h,
-        mr:sum[i*3]/area,mg:sum[i*3+1]/area,mb:sum[i*3+2]/area};
+        mr:sum[i*3]/area,mg:sum[i*3+1]/area,mb:sum[i*3+2]/area,black:!S.dark||blk[i]>=.25*area,bf:S.dark?blk[i]/area:1};   // black：夠黑，才可能是背光下的針
       S.comps.push(c);
       if(area>=minArea() && !(S.ignoreBorder&&c.border)) geometry(c);   // 兩種模式都做形狀判斷
     }
@@ -629,7 +734,8 @@ function setRefColor(refs){
   S.colorTol=Math.max(COLOR_TOL_MIN,4*median(refs.map(c=>colorDist(c))));
 }
 function colorDist(c){const r=S.refColor;return r?Math.hypot(c.mr-r.r,c.mg-r.g,c.mb-r.b):0;}
-function colorOk(c){return !S.refColor||colorDist(c)<=S.colorTol*(S.U&&c.area>SINGLE_MAX*S.U?1.5:1);}
+function colorOk(c){if(S.dark)return c.black;   // V4.1.6 背光：看夠不夠黑，不比顏色
+  return !S.refColor||colorDist(c)<=S.colorTol*(S.U&&c.area>SINGLE_MAX*S.U?1.5:1);}
 // 直線證據只作覆核提示，不能將線條數視為真實件數。
 function lineEvidence(c){
   if(!S.profile||c.area>400*S.U||c.w*c.h>1800000)return null;
@@ -670,12 +776,12 @@ function lineSpread(c){
   const mx=sx/n,my=sy/n,a=sxx/n-mx*mx,b=sxy/n-mx*my,d=syy/n-my*my,tr=a+d,det=a*d-b*b;
   return Math.sqrt(Math.max(0,tr/2-Math.sqrt(Math.max(0,tr*tr/4-det))));
 }
-function estimateUnit() {
+function estimateUnitBase() {
   const mA = minArea();
   S.profile=null;S.refColor=null;
   {
     // 找出「形狀、大小最常見」的一群當單顆基準（兩種模式都用；大的東西權重較高，避免被小雜點帶走）
-    const cand=S.comps.slice(1).filter(c=>c.area>=mA&&!(S.ignoreBorder&&c.border));
+    const cand=S.comps.slice(1).filter(c=>c.area>=mA&&c.black&&!(S.ignoreBorder&&c.border));
     cand.forEach(geometry);
     const floor=unitFloor(cand),needLong=!!(partType()||{}).long;S.unitFloor=floor;
     // 一頭粗的針：外框比較空（fill 低），細長的放寬到 0.25；零件種類是針時，圓圓的小點不能當基準
@@ -689,7 +795,7 @@ function estimateUnit() {
   const areas = [];
   for (let i = 1; i < S.comps.length; i++) {
     const c = S.comps[i];
-    if (c.area >= mA && c.area >= (S.unitFloor||0) && !(c.border && S.ignoreBorder)) areas.push(c.area);
+    if (c.area >= mA && c.black && c.area >= (S.unitFloor||0) && !(c.border && S.ignoreBorder)) areas.push(c.area);
   }
   if (!areas.length) { S.U = null; S.refCount = 0; return; }
   const la = areas.map(Math.log), wt = areas.map(Math.sqrt);
@@ -716,6 +822,100 @@ function estimateUnit() {
   setRefColor(S.comps.slice(1).filter(c=>c.area>=mA&&!(c.border&&S.ignoreBorder)&&c.area>=.6*U&&c.area<=SINGLE_MAX*U));
 }
 
+// V4.1.6 背光用：確認「一支」真的是單獨的一支。
+// 單獨的針：外框寬度和它最粗的地方差不多（實測 0.95～1.3 倍）；連成一堆時外框會寬很多（中位數 3.9 倍）。
+// 以前一大堆佔了大半時，真正單獨的那幾支會被當成雜點排除，整堆變成「一支」（100 支算成 1 支）。
+function addThickness(){
+  const w=S.img.w,h=S.img.h,L=S.labels,mx=new Float32Array(S.comps.length),bin=new Uint8Array(w*h);let m=null,d=null;
+  for(let i=0;i<L.length;i++)if(L[i])bin[i]=255;
+  try{
+    m=new cv.Mat(h,w,cv.CV_8UC1);m.data.set(bin);d=new cv.Mat();cv.distanceTransform(m,d,cv.DIST_L2,3);
+    const f=d.data32F;for(let i=0;i<L.length;i++){const l=L[i];if(l&&f[i]>mx[l])mx[l]=f[i];}
+  }finally{if(m)m.delete();if(d)d.delete();}
+  for(let i=1;i<S.comps.length;i++)S.comps[i].th=2*mx[i];
+}
+function areaMedian(a,key){const b=a.slice().sort((p,q)=>key(p)-key(q)),tot=b.reduce((t,c)=>t+c.area,0);let acc=0;for(const c of b){acc+=c.area;if(acc>=tot/2)return key(c);}return 0;}
+function crossFill(c){   // V4.2.0 沿長軸切成一片一片，看每一片是不是「實心的一條」：單獨的針 ≈1；好幾支並排、中間有縫的會比較小（實測單獨的針 99.8% 在 .97 以上）
+  if(c.xf!=null)return c.xf;geometry(c);if(!c.L)return c.xf=0;
+  const W=S.img.w,a=c.angle*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),n=Math.ceil(c.L)+8,lo=new Float32Array(n).fill(1e9),hi=new Float32Array(n).fill(-1e9);
+  for(let y=c.y;y<c.y+c.h;y++)for(let x=c.x;x<c.x+c.w;x++){if(S.labels[y*W+x]!==c.id)continue;
+    const dx=x-c.cx,dy=y-c.cy,i=Math.max(0,Math.min(n-1,Math.round(dx*ca+dy*sa+n/2))),v=dy*ca-dx*sa;if(v<lo[i])lo[i]=v;if(v>hi[i])hi[i]=v;}
+  let e=0;for(let i=0;i<n;i++)if(hi[i]>=lo[i])e+=hi[i]-lo[i]+1;return c.xf=e?c.area/e:0;
+}
+const soloLike=c=>!!c.L&&c.aspect>=2.5&&c.W<=1.6*c.th&&crossFill(c)>=.97;
+function findSingles(cand){   // 找出「單獨一支」的那一群：細長、外框貼著針、實心、夠粗（不是斷掉的細桿）。cand 都是夠黑的
+  if(!cand.length)return[];
+  const pins=cand.filter(c=>c.area>=2.2*c.th*c.th),T=areaMedian(pins.length?pins:cand,c=>c.th);   // 一整塊的東西（圓點、方塊）不是針，不拿來比粗細
+  const solo=cand.filter(soloLike),grp=A=>{let best=[],bs=-1;for(const c of A){const q=A.filter(x=>closeProfile(x,c)),sum=q.reduce((v,x)=>v+x.area,0);if(sum>bs){bs=sum;best=q;}}return best;};
+  let P=solo.filter(c=>c.th>=.4*T);
+  if(!P.length)return[];
+  const t=areaMedian(P,c=>c.th);P=P.filter(c=>c.th>=.65*t);
+  let best=grp(P);
+  for(let i=0;i<3&&best.length&&best.length<6;i++){   // V4.2.0 單獨的針很少時：如果另外有「一樣實心、一樣細長、但小很多」的，小的才是一支，大的是好幾支並排
+    const u=median(best.map(c=>c.area)),l=median(best.map(c=>c.L)),th=median(best.map(c=>c.th)),sm=grp(solo.filter(c=>c.area<=.72*u&&c.area>=.1*u&&c.L>=.45*l&&c.th>=.36*th));
+    if(!sm.length||sm.length<.25*best.length)break;best=sm;
+  }
+  return best;
+}
+function splitWall(g){   // g＝單獨的針。只處理連到畫面邊緣、大部分不黑（盒邊）、裡面卻有夠黑夠粗的東西的塊
+  if(!S.dark||!S.ignoreBorder||!g.length||!S.U)return 0;
+  const w=S.img.w,h=S.img.h,N=w*h,BF=median(g.map(c=>c.bf)),Lb=S.labels,dk=S.dark;
+  const hit=S.comps.slice(1).filter(c=>c.border&&c.bf<.7*BF&&c.bf*c.area>=.45*BF*S.U);if(!hit.length)return 0;
+  const want=new Set([...hit,...g.slice(0,40)].map(c=>c.id)),bin=new Uint8Array(N),made=[];let m=null,d=null,l=null,st=null,ce=null;
+  for(let i=0;i<N;i++)if(Lb[i]&&dk[i]&&want.has(Lb[i]))bin[i]=255;
+  try{
+    m=new cv.Mat(h,w,cv.CV_8UC1);m.data.set(bin);d=new cv.Mat();cv.distanceTransform(m,d,cv.DIST_L2,3);l=new cv.Mat();st=new cv.Mat();ce=new cv.Mat();
+    const n=cv.connectedComponentsWithStats(m,l,st,ce,8,cv.CV_32S),q=new Int32Array(l.data32S),f=new Float32Array(d.data32F),b=new Int32Array(st.data32S),th=new Float32Array(n),own=new Int32Array(n);
+    for(let i=0;i<N;i++){const k=q[i];if(k){if(f[i]>th[k])th[k]=f[i];own[k]=Lb[i];}}
+    const gs=new Set(g.map(c=>c.id)),best=new Map();for(let k=1;k<n;k++)if(gs.has(own[k])&&(!best.has(own[k])||b[k*5+4]>b[best.get(own[k])*5+4]))best.set(own[k],k);
+    const ks=[...best.values()];if(!ks.length)return 0;
+    const ra=median(ks.map(k=>b[k*5+4])),rt=median(ks.map(k=>th[k])),R=Math.max(1,Math.min(4,Math.round(S.thRef/2-rt)));   // 一支針「很黑」部分的面積、粗細；外圍灰邊的寬度
+    for(let k=1;k<n;k++){
+      if(gs.has(own[k])||b[k*5+4]<.5*ra||th[k]<.6*rt)continue;
+      const x0=b[k*5],y0=b[k*5+1],x1=x0+b[k*5+2],y1=y0+b[k*5+3];if(x0<=1||y0<=1||x1>=w-1||y1>=h-1)continue;   // 針本身碰到畫面邊緣：照舊提醒重拍
+      made.push({k,own:own[k],x0:Math.max(0,x0-R),y0:Math.max(0,y0-R),x1:Math.min(w,x1+R),y1:Math.min(h,y1+R),R,q});
+    }
+  }finally{for(const x of [m,d,l,st,ce])if(x)x.delete();}
+  const rgba=S.img.rgba;
+  for(const o of made){
+    const id=S.comps.length,p=S.comps[o.own],W=o.x1-o.x0,H=o.y1-o.y0,on=new Uint8Array(W*H);let a=0,bk=0,sx=0,sy=0,X0=w,Y0=h,X1=0,Y1=0,r=0,gg=0,bb=0;
+    for(let y=o.y0;y<o.y1;y++)for(let x=o.x0;x<o.x1;x++)if(o.q[y*w+x]===o.k)for(let v=-o.R;v<=o.R;v++)for(let u=-o.R;u<=o.R;u++){if(u*u+v*v>o.R*o.R+1)continue;const X=x+u,Y=y+v;if(X>=o.x0&&X<o.x1&&Y>=o.y0&&Y<o.y1&&Lb[Y*w+X]===o.own)on[(Y-o.y0)*W+X-o.x0]=1;}
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(on[y*W+x]){const X=x+o.x0,Y=y+o.y0,i=Y*w+X;Lb[i]=id;a++;if(dk[i])bk++;sx+=X;sy+=Y;r+=rgba[i*4];gg+=rgba[i*4+1];bb+=rgba[i*4+2];if(X<X0)X0=X;if(Y<Y0)Y0=Y;if(X>X1)X1=X;if(Y>Y1)Y1=Y;}
+    if(!a)continue;
+    const c={id,x:X0,y:Y0,w:X1-X0+1,h:Y1-Y0+1,area:a,cx:sx/a,cy:sy/a,border:false,mr:r/a,mg:gg/a,mb:bb/a,black:true,bf:bk/a,wall:true};
+    const left=p.area-a,lb=p.bf*p.area-bk;p.area=left;p.bf=left>0?Math.max(0,lb/left):0;p.black=lb>=.25*left;
+    S.comps.push(c);let mm=null,dd=null;
+    try{mm=new cv.Mat(H+2,W+2,cv.CV_8UC1,new cv.Scalar(0));const z=mm.data;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(on[y*W+x])z[(y+1)*(W+2)+x+1]=255;dd=new cv.Mat();cv.distanceTransform(mm,dd,cv.DIST_L2,3);let t=0;for(const v of dd.data32F)if(v>t)t=v;c.th=2*t;}finally{if(mm)mm.delete();if(dd)dd.delete();}
+    geometry(c);
+  }
+  return made.length;
+}
+function estimateUnit(){
+  S.unitState='';S.singleN=null;S.thRef=0;S.grayPins=false;
+  const lit=$('partType').value==='back_pin';
+  if(lit)addThickness();
+  if(S.dark){
+    const all=S.comps.slice(1).filter(c=>c.area>=Math.max(120,minArea())&&!(S.ignoreBorder&&c.border));all.forEach(geometry);
+    const gray=findSingles(all.filter(c=>!c.black)),blk=findSingles(all.filter(c=>c.black));
+    const same=blk.length?gray.filter(c=>closeProfile(c,{L:median(blk.map(x=>x.L)),W:median(blk.map(x=>x.W)),area:median(blk.map(x=>x.area))})).length:0;   // 灰的、但跟針一樣大
+    const mass=all.reduce((t,c)=>t+c.area,0),bm=all.reduce((t,c)=>t+(c.black?c.area:0),0);
+    if((gray.length>=5&&(gray.length>blk.length||same>=5))||(mass>.015*S.img.w*S.img.h&&bm<.2*mass)){S.dark=null;S.grayPins=true;S.comps.forEach(c=>{if(c)c.black=true;});}
+  }
+  estimateUnitBase();
+  if(!lit||!S.U)return;
+  const cand=S.comps.slice(1).filter(c=>c.area>=minArea()&&c.black&&!(S.ignoreBorder&&c.border));cand.forEach(geometry);
+  const g=findSingles(cand);S.singleN=g.length;if(g.length)S.thRef=median(g.map(c=>c.th));
+  if(g.length){
+    const k=S.U/median(g.map(c=>c.area));
+    if(!S.profile||k>1.4||k<1/1.4)setProfile(g);   // 原本抓的「一支」和真正單獨的針差很多 → 改用單獨的針
+    if(g.length<3)S.unitState='few';
+    S.wallN=splitWall(g);
+  }else{
+    const as=cand.filter(c=>c.area>=.6*S.U&&c.area<=1.5*S.U),ok=as.filter(c=>c.L&&c.W<=1.6*c.th&&crossFill(c)>=.97).length;
+    if(cand.length&&ok<Math.max(1,as.length/2))S.unitState='none';   // 被當成「一支」的東西，本身就是一堆 → 沒有一支是單獨的
+  }
+}
+
 // 判斷每一塊算幾顆
 // V3.9：①單顆的上限收緊（兩根幾乎疊成一根時，不會再被當成單顆）
 //       ②細長零件黏在一起時，用幾何拆堆逐根擺出來；每根都對得上才算確定，否則標「?」
@@ -729,7 +929,7 @@ function classify(){
     else if(!colorOk(c)){reason='顏色和零件不同（可能是桌面、標籤或手），未計';}
     else if(S.profile){
       geometry(c);const p=S.profile,rl=c.L?c.L/p.L:0,rw=c.L?c.W/p.W:0;
-      if(elongated&&c.L&&rl>=LINE_L_MIN&&c.area/c.L<=1.6*p.area/p.L&&lineSpread(c)<=.45*p.W){reason='很長的直線（像盒子或托盤的邊），未計';}
+      if(!(S.dark&&S.thRef&&c.th>=.6*S.thRef)&&elongated&&c.L&&rl>=LINE_L_MIN&&c.area/c.L<=1.6*p.area/p.L&&lineSpread(c)<=.45*p.W){reason='很長的直線（像盒子或托盤的邊），未計';}
       else{
       const single=c.L&&rl>=(elongated?SINGLE_L_MIN_LONG:.7)&&rl<=SINGLE_L_MAX&&rw>=.55&&rw<=SINGLE_W_MAX&&c.ratio>=.55&&c.ratio<=SINGLE_A_MAX;
       const old=c.L&&rl>=.7&&rl<=1.3&&rw>=.55&&rw<=1.5&&c.ratio>=.55&&c.ratio<=1.5;   // V3.8.0 的單顆標準：只用來在測試紀錄裡比較新舊版
@@ -783,11 +983,13 @@ function classify(){
       +(c.mid?'（卡在中間，建議搖一下再拍確認）':'')+'。'+c.reason;
     if(!S.overrides.has(c.id))c.count=est;
   }
+  knobLearn();for(const c of S.comps.slice(1)){c.knob=null;if(S.knob&&c.autoCls==='cluster')c.knob=knobCount(c);}
+  judge();
   total=S.manualParts.length;for(const c of S.comps.slice(1))total+=c.count||0;
   S.total=total;S.v38Auto=v38;S.geoMs=geoTime();
   {const cs=S.comps.slice(1).filter(c=>c.autoCls==='single'||c.autoCls==='cluster').sort((a,b)=>a.auto-b.auto);   // V4.1.2
    const tot=cs.reduce((t,c)=>t+c.area,0);let acc=0,wm=0;for(const c of cs){acc+=c.area;if(acc>=tot/2){wm=c.auto;break;}}
-   S.unitSuspect=!S.Umanual&&S.total>=30&&wm>=6;}   // 大部分深色面積都在「算成 6 顆以上」的東西上 → 基準多半抓錯了
+   S.unitSuspect=!S.Umanual&&S.total>=30&&wm>=6&&!(S.singleN>=1);}   // 大部分深色面積都在「算成 6 顆以上」的東西上 → 基準多半抓錯了
 }
 
 /* ===== 幾何拆堆（V3.9 新增）===== */
@@ -1064,7 +1266,7 @@ function drawRods(ctx, ox, oy, k, onlyId) {
   for (const c of S.comps.slice(1)) {
     if (c.cls !== 'cluster' || (onlyId && c.id !== onlyId)) continue;
     const g = geoGet(c);
-    if (!g || !g.rods.length) continue;
+    if (!g || !g.rods.length || (c.prob != null && c.geoN !== c.count)) continue;
     const half = g.Lp * 0.46, lw = Math.min(6, Math.max(1.5, g.Wp * 0.25 * k));
     for (const r of g.rods) {
       const t = r.a * Math.PI / 180, dx = Math.cos(t) * half, dy = Math.sin(t) * half;
@@ -1076,6 +1278,182 @@ function drawRods(ctx, ox, oy, k, onlyId) {
   ctx.restore();
 }
 /* ===== 幾何拆堆結束 ===== */
+
+/* ===== 數粗點（V4.2.0 新增，背光用）===== */
+// 很多針有一個比桿子粗的地方（針頭、凸環）。每支剛好一個，所以「粗點有幾個」就是有幾支，跟面積、擺法都無關，是獨立的證據。
+// 做法：先從單獨的針學「多粗才算粗點」（大家都剛好出現一個的粗細），再去數每一堆有幾個粗點；兩個粗點黏在一起時，用大小拆開。
+const KNOB={maxLearn:26,steps:12,minSpan:.55};   // minSpan：粗點要夠明顯（針頭比桿子粗很多）才用；不明顯的針，面積和幾何已經很準
+function knobCrop(c,sc){   // 這一塊放大後，每一點離邊緣多遠（越大＝越粗）
+  const pad=2,W=S.img.w,H=S.img.h,x0=Math.max(0,c.x-pad),y0=Math.max(0,c.y-pad),x1=Math.min(W,c.x+c.w+pad),y1=Math.min(H,c.y+c.h+pad),w=x1-x0,h=y1-y0;
+  const v=new Uint8Array(w*h),D=S.diff.data,L=S.labels;
+  for(let y=0;y<h;y++){let p=(y0+y)*W+x0,q=y*w;for(let x=0;x<w;x++,p++,q++){const l=L[p];v[q]=l===c.id?Math.max(S.T,D[p]):(l?0:Math.min(S.T-1,D[p]));}}
+  const ms=[];const M=m=>(ms.push(m),m);
+  try{
+    const a=M(new cv.Mat(h,w,cv.CV_8UC1));a.data.set(v);
+    const b=M(new cv.Mat());if(sc>1)cv.resize(a,b,new cv.Size(w*sc,h*sc),0,0,cv.INTER_LINEAR);else a.copyTo(b);
+    const m=M(new cv.Mat());cv.threshold(b,m,S.T-1,255,cv.THRESH_BINARY);
+    const d=new cv.Mat();cv.distanceTransform(m,d,cv.DIST_L2,5);return d;   // 用完要 delete
+  }finally{ms.forEach(m=>{try{m.delete();}catch(e){}});}
+}
+function knobBlobs(d,r,d2,r2){   // 粗到 r 以上的地方有幾塊、各多大；另外數每一塊裡面，粗到 r2 以上的核心有幾個
+  const ms=[];const M=m=>(ms.push(m),m);
+  const cc=(r)=>{const t=M(new cv.Mat()),u=M(new cv.Mat());cv.threshold(d,t,r,255,cv.THRESH_BINARY);t.convertTo(u,cv.CV_8U);
+    const lb=M(new cv.Mat()),st=M(new cv.Mat()),ce=M(new cv.Mat()),n=cv.connectedComponentsWithStats(u,lb,st,ce,8,cv.CV_32S);return {n,lb,st};};
+  try{
+    const A=cc(r),o=[];{const q=A.st.data32S;for(let i=1;i<A.n;i++)o.push({a:q[i*5+4],cores:[]});}
+    if(r2){const B=cc(r2),q=B.st.data32S,la=A.lb.data32S,lbb=B.lb.data32S,seen=new Uint8Array(B.n);
+      for(let i=0;i<lbb.length;i++){const l=lbb[i];if(l&&!seen[l]){seen[l]=1;if(la[i])o[la[i]-1].cores.push(q[l*5+4]);}}}
+    return o;
+  }finally{ms.forEach(m=>{try{m.delete();}catch(e){}});}
+}
+function knobLearn(){   // 從單獨的針學：粗到多少，每支剛好出現一塊
+  S.knob=null;if(!S.dark||!S.thRef||!S.profile)return;
+  let sg=S.comps.slice(1).filter(c=>c.autoCls==='single'&&c.L&&c.ratio>.7&&c.ratio<1.2);if(sg.length<1)return;
+  if(sg.length>KNOB.maxLearn){const k=sg.length/KNOB.maxLearn;sg=Array.from({length:KNOB.maxLearn},(_,i)=>sg[Math.floor(i*k)]);}
+  const sc=Math.max(1,Math.min(3,Math.ceil(16/S.thRef))),ds=[];
+  try{
+    for(const c of sg)ds.push(knobCrop(c,sc));
+    const top=median(ds.map(d=>{const a=d.data32F;let m=0;for(let i=0;i<a.length;i++)if(a[i]>m)m=a[i];return m;})),rows=[];
+    for(let j=0;j<KNOB.steps;j++){const r=top*(.42+.5*j/(KNOB.steps-1)),bl=ds.map(d=>knobBlobs(d,r));rows.push({r,f:bl.filter(b=>b.length===1).length/ds.length,bl});}
+    let best=null;for(let i=0;i<rows.length;i++){if(rows[i].f<.92)continue;let j=i;while(j+1<rows.length&&rows[j+1].f>=.92)j++;if(!best||j-i>best[1]-best[0])best=[i,j];i=j;}   // 最長的一段「幾乎每支都剛好一塊」
+    const span=best?(best[1]-best[0]+1)/KNOB.steps:0;S.knobSpan=span;if(span<KNOB.minSpan)return;
+    const at=q=>{const R=rows[Math.round(best[0]+q*(best[1]-best[0]))];return {r:R.r,a:median(R.bl.filter(b=>b.length===1).map(b=>b[0].a))};},lo=at(.15),hi=at(.9);
+    S.knob={sc,r:lo.r,a:lo.a,r2:hi.r,a2:hi.a,span};
+  }finally{ds.forEach(d=>{try{d.delete();}catch(e){}});}
+}
+const KNOB_SPLIT=[2.05,3.6,6.6,9.2,12];   // 粗點併在一起時，大小是單個的幾倍算 2、3、4…個（用 1,300 多堆已知答案的照片定的）
+function knobCount(c){   // 這一堆有幾個粗點；amb＝大小剛好卡在界線附近、看不準的有幾處
+  const K=S.knob;if(!K)return null;let d=null;
+  try{d=knobCrop(c,K.sc);let n=0,amb=0;const bl=[];
+    for(const x of knobBlobs(d,K.r,null,K.r2)){const a=x.a/K.a,q=x.cores.filter(v=>v>=.25*K.a2).length,split=1+KNOB_SPLIT.filter(t=>a>=t).length;
+      if(q)n+=Math.max(q,split);else if(a>=.95)n+=split;
+      if(KNOB_SPLIT.some(t=>Math.abs(a-t)<.13*t)||(!q&&a>.5&&a<1.3))amb++;bl.push([a,q]);}
+    return {n,amb,bl};}
+  catch(e){console.warn('數粗點失敗',e);return null;}finally{if(d)d.delete();}
+}
+/* ===== 數粗點結束 ===== */
+
+/* ===== 信心指數（V4.2.0 新增，背光用）===== */
+// 每一堆把幾種證據合起來，算出「是 1 支、2 支、3 支…」各有多少機率：
+//   ① 面積　② 幾何逐根擺出的支數（剩下對不上的越少越可信）　③ 粗點數（針頭）　④ 黑色部分的面積（針黏到盒子邊時用）
+// 每一堆取最可能的支數；整張照片的信心＝每一堆都對的機率。
+// 參數是用 560 張已知答案的照片（用真實的針重新排列、約 2 萬塊）校正的：信心 90%＝這種照片 10 張約有 9 張總數完全正確。
+const CF={a:0.2518,c:0.0307,w:0.0347,lam:3.7275,gray:1.2765,need:.9,max:.99,swap:2,x0:0.0,x1:0.004,
+  geo:[[-5.12, -1.907, 5.572, 4.979, 4.208, -6.331, -0.84, -1.594], [-6.654, 6.152, 7.715, -5.194, 3.718, -1.963, -0.271, 1.328], [-4.924, 0.112, 1.136, 1.677, -0.986, -0.261, -2.439, 2.118]]};
+function cfArea(x,k,f){const s=Math.sqrt(CF.a*CF.a+(CF.c*k)**2+(S.cfX||0)*k*k)*(f||1),z=(x-k)/s;return (1-CF.w)*Math.exp(-.5*z*z)/s+CF.w*Math.exp(-.5*(z/CF.lam)**2)/(CF.lam*s);}
+function cfGeo(g,q,good){   // 幾何支數有多可信 → [少算 2 支以上, 少算 1 支, 多算 1 支, 剛好]
+  const r=Math.min(q.resid,6),x=[1,Math.min(r,.7),Math.max(0,r-.7),Math.max(0,r-1.1),Math.min(r/g,1.5),Math.log(g),good?1:0,Math.max(0,q.max_overlap-.25)];
+  const e=CF.geo.map(w=>Math.exp(w.reduce((t,v,i)=>t+v*x[i],0)));e.push(1);if(q.max_overlap>.4&&q.min_unique<.45)e[2]=Math.max(e[2],.02);   // 疊很多時，有可能多擺一根
+  const t=e.reduce((p,v)=>p+v,0);return e.map(v=>v/t);}
+function cfBlob(a,q){   // 一塊粗點裡有幾個針頭
+  if(!q)return a<.5?null:a<1.3?[[0,.65],[1,.35]]:[[0,.5],[1,.38],[2,.12]];
+  if(q===1)return a<1.8?[[1,.985],[2,.008],[0,.007]]:a<2?[[1,.92],[2,.06],[0,.02]]:a<2.3?[[1,.35],[2,.63],[0,.02]]:a<2.6?[[1,.1],[2,.89],[3,.01]]:a<3.5?[[1,.015],[2,.955],[3,.03]]
+    :a<4.2?[[1,.01],[2,.79],[3,.2]]:a<5.5?[[2,.42],[3,.5],[4,.08]]:[[2,.28],[3,.4],[4,.22],[5,.1]];
+  if(q===2)return a<2.6?[[2,.94],[1,.04],[3,.02]]:a<4?[[2,.9],[3,.09],[1,.01]]:[[2,.42],[3,.48],[4,.1]];
+  return [[q,.7],[q+1,.22],[q-1,.08]];}
+function cfConv(P,Q,min){const N=new Map();for(const [k,p] of P)for(const [d,w] of Q){const v=p*w;if(v>(min||1e-6))N.set(k+d,(N.get(k+d)||0)+v);}return N;}
+function cfPile(c,q,good,f){   // 這一堆是 k 支的機率；q＝黑的比例 ÷ 單支的黑比例
+  const r=c.area/S.U,rt=1+(r-1)*(S.areaK||1),mixed=q<.9,rb=r*q,hi=Math.ceil(Math.max(rt,mixed?rb:0)*1.45+3),g=geoGet(c),gn=c.geoN||0;
+  const G=gn&&g&&g.q?cfGeo(gn,g.q,good):null,kn=(!mixed||q>=.75)&&c.knob&&c.knob.bl?c.knob.bl.reduce((P,[a,n])=>{const b=cfBlob(a,n);return b?cfConv(P,b,1e-5):P;},new Map([[0,1]])):null,wt=!c.black?0:q>=.8?.8:q>=.6?.5:.08,out=[];let tot=0;
+  const p0=mixed?0:rt<.5?.6:rt<.6?.5:rt<.7?.4:rt<.76?.06:0;   // 已知答案的照片裡，小於 0.7 支的塊有一半左右其實不是一支
+  for(let k=mixed?0:1;k<=hi;k++){
+    let L=mixed?(k?wt*cfArea(rt,k,f)+(1-wt)*cfArea(rb,k,1.3*f):(rb<.5?.9:.02)):cfArea(rt,k,f);
+    if(G){const d=gn-k,v=k===0?.25:d===0?G[3]:d===-1?G[1]:d<=-2?G[0]*Math.pow(.5,-d-1):G[2]*Math.pow(.1,d-1);L*=mixed?.75*v+.25/6:v+1e-5;}
+    if(kn)L*=.985*(kn.get(k)||0)+.015/(3+k*.3);
+    out.push([k,L]);tot+=L;}
+  if(p0){out.forEach(x=>x[1]*=(1-p0)/tot);out.push([0,p0]);tot=1;}
+  return out.map(([k,L])=>[k,L/tot]).filter(x=>x[1]>1e-6);}
+function oddShape(c,r){   // 不像針 → 說明原因；像針 → ''。門檻取自約 3 萬塊真的針：單支粗 ≤1.3 倍、2～4 支 ≤2.4 倍、5～12 支 ≤3.2 倍、更大堆 ≤3.4 倍
+  if(!S.thRef||!S.profile||(S.singleN||0)<1||S.grayPins||!c.L)return '';
+  const t=c.th/S.thRef,q=c.area/(c.th*c.th);
+  if(q<Math.max(2,.35*S.U/(S.thRef*S.thRef)))return '是一整塊的';   // 針又細又長，一支的面積至少是「粗的平方」的 2.3 倍；圓點、方塊都在 2 以下
+  if(S.singleN<2)return '';
+  if(r<1.3&&r>=.7&&c.L<.5*S.profile.L)return '比針短很多';
+  if(t>(r<1.15?1.5:r<2?2.3:r<5?2.7:r<13?3.4:3.9)){   // 太粗：可能是別的東西，也可能是失焦時靠很近的針糊在一起 → 照算，但不能太有把握。逐根擺得出來的就是針
+    const g=geoGet(c);if(!(c.geoN>=.7*r&&g&&g.q&&g.q.resid<.25*r))return '?';}
+  return '';}
+function blackParts(){   // 每一塊裡「真的很黑」的部分，切成小塊：面積、粗細
+  const w=S.img.w,h=S.img.h,N=w*h,bin=new Uint8Array(N),Lb=S.labels,dk=S.dark,by=new Map();let m=null,d=null,l=null;
+  for(let i=0;i<N;i++)if(Lb[i]&&dk[i])bin[i]=255;
+  try{
+    m=new cv.Mat(h,w,cv.CV_8UC1);m.data.set(bin);d=new cv.Mat();cv.distanceTransform(m,d,cv.DIST_L2,3);l=new cv.Mat();
+    const n=cv.connectedComponents(m,l,8,cv.CV_32S),q=l.data32S,f=d.data32F,P=Array.from({length:n},()=>[0,0,0]);
+    for(let i=0;i<N;i++){const k=q[i];if(k){const p=P[k];p[0]++;if(f[i]>p[1])p[1]=f[i];p[2]=Lb[i];}}
+    for(let k=1;k<n;k++){const [a,t,o]=P[k];if(a<8)continue;if(!by.has(o))by.set(o,[]);by.get(o).push([a,2*t]);}
+  }finally{for(const x of [m,d,l])if(x)x.delete();}
+  return by;}
+function judge(){
+  S.conf=null;if($('partType').value!=='back_pin')return;
+  const cs=S.comps.slice(1),sg=cs.filter(c=>c.autoCls==='single'),ref=S.dark&&sg.length>=3?median(sg.map(c=>c.bf)):0,good=S.areaRef>=3,gf=pinsGray()?CF.gray:1;
+  S.cfX=(good?0:CF.x0)+Math.max(0,CF.x1/Math.max(1,S.singleN||1)-CF.x1/25);   // 多出來的誤差（每支）：沒有參考堆、單獨的針少
+  let D=new Map([[S.manualParts.length,1]]),weak=[],mix=0,odds=0,fat=0,BP=null,ba=0,bt=0;
+  const thick=c=>{   // 這一塊夠粗的黑色部分，等於幾支針
+    if(!BP){BP=blackParts();const g=sg.map(x=>(BP.get(x.id)||[]).reduce((m,p)=>p[0]>m[0]?p:m,[0,0])).filter(p=>p[0]);ba=g.length?median(g.map(p=>p[0])):0;bt=g.length?median(g.map(p=>p[1])):0;}
+    return ba?(BP.get(c.id)||[]).filter(p=>p[1]>=.6*bt&&p[0]>=.25*ba).reduce((t,p)=>t+p[0],0)/ba:0;};
+  for(const c of cs){
+    c.prob=null;c.odd=false;if(c.border&&S.ignoreBorder)continue;
+    if(S.overrides.has(c.id)){D=cfConv(D,[[S.overrides.get(c.id),1]]);continue;}   // 人工改過的：相信人
+    if(c.autoCls==='single'){D=cfConv(D,[[1,.9999],[2,.0001]],1e-9);continue;}
+    if(!S.U)continue;
+    const q=ref?c.bf/ref:(c.black?1:0);let P=null;
+    if(q>=.9){if(c.autoCls!=='cluster')continue;P=c.geoSure?[[c.auto,.9995],[c.auto-1,.0003],[c.auto+1,.0002]]:cfPile(c,q,good,gf);}
+    else if(S.dark&&c.area>=minArea()){
+      const r=c.area/S.U,rb=r>1.25?Math.min(r*q,thick(c)):r*q;
+      if(rb<.5){   // 幾乎不黑：大多是盒子邊；長得跟單支一模一樣、又有一點黑，才當成反光的針
+        const like=c.L&&S.profile&&c.L/S.profile.L>=.8&&c.L/S.profile.L<=1.15&&c.W/S.profile.W<=1.3&&r>=.6&&r<=1.25&&S.thRef&&c.th/S.thRef>=.8&&c.th/S.thRef<=1.35;
+        if(!like){if(c.autoCls==='cluster'){c.auto=0;c.autoCls='ignored';c.reason='只有一點點黑，像盒子的邊，未計';c.count=0;c.cls='ignored';c.unsure=false;}continue;}
+        P=c.bf>=.03?[[1,.8],[0,.2]]:[[0,.75],[1,.25]];
+      }else P=cfPile(c,rb/r,good,gf);
+      mix++;
+    }else if(c.autoCls==='cluster')P=cfPile(c,1,good,gf);
+    if(!P)continue;
+    const odd=q>=.75&&c.autoCls==='cluster'?oddShape(c,c.area/S.U):'';if(odd==='?'){P=[...P.filter(x=>x[0]>0).map(([k,p])=>[k,p*.6]),[0,.4]];fat++;}else if(odd){P=[[0,.72],...P.filter(x=>x[0]>0).map(([k,p])=>[k,p*.28])];odds++;}
+    let b=P[0];for(const x of P)if(x[1]>b[1])b=x;
+    if(c.autoCls==='cluster'&&c.auto>0){const e=P.find(x=>x[0]===c.auto);if(e&&b[1]<CF.swap*e[1])b=e;}   // 跟面積法的答案不一樣時，要明顯比較可能（2 倍以上）才換
+    if(odd==='?'&&!b[0])b=P.filter(x=>x[0]>0).sort((x,y)=>y[1]-x[1])[0]||b;
+    D=cfConv(D,P,1e-7);c.prob=b[1];
+    const cum=[];let a=0,lo=b[0],hi=b[0];for(const [k,p] of P){if(a<.025)lo=Math.min(k,b[0]);a+=p;if(a-p<.975)hi=Math.max(k,b[0]);}
+    if(b[0]>0){c.autoCls='cluster';c.auto=b[0];c.lo=lo;c.hi=hi;c.mid=false;c.unsure=b[1]<.97;if(b[1]>=.985)c.geoSure=true;
+      c.reason=(b[1]>=.985?'黏在一起，':'')+'算 '+b[0]+' 支（把握 '+Math.min(99,Math.round(b[1]*100))+'%'+(hi>lo?'，可能 '+lo+'～'+hi:'')+'）：面積 '+(c.area/S.U).toFixed(2)+' 支'+(q<.9?'，其中黑色部分 '+(c.area/S.U*q).toFixed(2)+' 支（有一部分不是針，像盒子的邊）':'')+(c.geoN?'、逐根擺出 '+c.geoN+' 根':'')+(c.knob&&q>=.75?'、粗點 '+c.knob.n+' 個':'');}
+    else{c.auto=0;c.autoCls='ignored';c.unsure=false;c.reason=odd?odd+'，像別的東西（工具、墊圈、髒東西），沒有算進去':'不夠黑，像盒子的邊，未計';c.odd=!!odd;}
+    c.count=c.auto;c.cls=c.autoCls;
+    if(b[1]<.97)weak.push([b[1],c.id]);
+  }
+  // 整張照片
+  let total=S.manualParts.length;for(const c of cs)total+=c.count||0;
+  let sum=0;for(const p of D.values())sum+=p;const list=[...D.entries()].map(([k,p])=>[k,p/sum]).sort((a,b)=>b[1]-a[1]);
+  let p=(D.get(total)||0)/sum,bad='';const n1=S.singleN||0;
+  const f=S.Umanual||S.reviewed?1:n1>=3?1:n1===2?.85:cs.some(c=>c.autoCls==='cluster')?.7:.75;   // 單獨的針只有 1～2 支時，「一支多大」可能整個抓錯
+  if(S.unitState==='none'&&!S.Umanual)bad='none';else if(!total)bad='empty';else if(S.ignoreBorder&&!S.grayPins&&edgeInfo())bad='edge';
+  const gr=S.grayPins&&!S.reviewed;p=bad?0:gr?Math.min(.6,p*f*.65):Math.min(CF.max,p*f);   // 針不夠黑（太亮、失焦）：實測只有六成左右是對的
+  const near=list.filter(x=>x[1]>=.03).map(x=>x[0]);
+  S.conf={p,bad,gray:gr,odd:odds,fat,lo:Math.min(total,...near),hi:Math.max(total,...near),f:gr?f*.65:f,n1,weak:weak.sort((a,b)=>a[0]-b[0]).map(x=>x[1]),dist:list.slice(0,14).map(([k,v])=>[k,+v.toFixed(5)])};
+}
+const pct=p=>Math.floor(p*100+1e-6)+'%';   // 無條件捨去，免得 89.7% 顯示成 90% 卻又請人重拍
+function cfReasons(){   // 為什麼信心不高（給人看的）
+  const c=S.conf,o=[];if(!c)return o;const e=c.bad==='edge'?edgeInfo():null;
+  if(c.bad==='none')return ['針全部連在一起，找不到單獨的一支，程式不知道一支有多大'];
+  if(c.bad==='empty')return ['沒有找到針。如果盤上有針，多半是畫面太亮或沒對到焦，針不夠黑'];
+  if(e)return [e.hand?'畫面'+e.sides.join('、')+'邊有手或別的東西，碰到的針沒有算':'畫面'+e.sides.join('、')+'邊有針只拍到一部分（約 '+e.pins+' 支），沒有算進總數'];
+  if(c.gray||pinsGray())o.push('針看起來<b>不夠黑</b>（多半是畫面太亮或沒對到焦），等 1～2 秒讓相機調好再拍');
+  if(c.n1<3&&c.f<.9)o.push(S.comps.some(x=>x&&x.autoCls==='cluster')?'單獨的針只有 <b>'+c.n1+'</b> 支，不容易判斷一支有多大，請多撥開幾支':'盤上的東西很少，沒有別的針可以比大小。看一下圖：每個框都是<b>一支</b>，這個數字就對');
+  if(c.odd)o.push('有 <b>'+c.odd+'</b> 塊不像針的東西（圖上標「✗」），沒有算進總數。請拿開，或把疊在一起的針撥散');if(c.fat)o.push('有 <b>'+c.fat+'</b> 堆比針粗很多（圖上標「?」），可能是別的東西，或是針靠太近糊在一起');
+  const w=c.weak.filter(i=>S.comps[i]&&!S.comps[i].odd&&S.comps[i].prob!=null&&S.comps[i].prob<.97).map(i=>S.comps[i]);
+  if(w.length&&c.p<CF.need)o.push(w.length===1?'有 1 堆看不準：算 '+w[0].count+' 支，也可能 '+w[0].lo+'～'+w[0].hi+' 支（圖上標「?」）':'有 <b>'+w.length+'</b> 堆看不準（圖上標「?」），最大的一堆約 '+Math.max(...w.map(x=>x.count))+' 支');
+  return o;}
+function cfState(){   // 信心要顯示什麼：一批拍了兩張以上時，用合起來的信心
+  const c=S.conf;if(!c)return null;const v=S.rc.shots.length>1&&S.rc.shots.some(x=>x.id===S.photoId)?rcVerdict():null,comb=v&&v.comb?v:null;
+  const p=comb?comb.p:c.p,bad=comb?'':c.bad,cls=bad?'low':p>=CF.need?'good':p>=.7?'mid':'low';
+  const near=comb?comb.near:[c.lo,c.hi],rng=near.length&&near[0]!==near[near.length-1]?near[0]+'～'+near[near.length-1]:'';
+  const adv=S.reviewed?'已人工確認':bad==='edge'?'這張不完整，請重拍':bad?'這張不能用，請重拍':p>=CF.need?(arrNeed().length?'可以相信':'可以相信，不用再拍'):p>=.7?'建議搖一下，再拍一張確認':'請搖一下，再拍一張';
+  return {p,bad,cls,rng,adv,comb,pct:bad?'✗':pct(p)};}
+function cfRender(){
+  const x=S.img&&S.conf?cfState():null;$('cfBox').hidden=!x;if(!x)return;
+  $('cfBox').className='cf '+x.cls;$('cfLbl').textContent=x.comb?'同一批 '+x.comb.n+' 張合起來：'+x.comb.value+' 支，信心':'這張的信心';$('cfPct').textContent=x.pct;$('cfAdv').textContent=x.adv;
+  $('cfBarW').hidden=!!x.bad;$('cfBar').style.width=Math.round(x.p*100)+'%';
+  const r=[];if(x.rng&&!x.bad&&x.p<.97)r.push('可能是 <b>'+x.rng+'</b> 支');if(!x.comb&&(x.bad||x.p<CF.need))r.push(...cfReasons());
+  $('cfWhy').innerHTML=r.join('<br>');}
+/* ===== 信心指數結束 ===== */
 
 /* ===== 畫面 ===== */
 const COLORS = {
@@ -1090,7 +1468,7 @@ function computeView() {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (let i = 1; i < S.comps.length; i++) {
     const c = S.comps[i];
-    if (c.count <= 0) continue;
+    if (c.count <= 0 && !c.odd) continue;
     x0 = Math.min(x0, c.x); y0 = Math.min(y0, c.y); x1 = Math.max(x1, c.x + c.w); y1 = Math.max(y1, c.y + c.h);
   }
   for(const p of S.manualParts){x0=Math.min(x0,p.x-5);x1=Math.max(x1,p.x+5);y0=Math.min(y0,p.y-5);y1=Math.max(y1,p.y+5);}
@@ -1105,6 +1483,9 @@ function computeView() {
   S.view = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
+function drawOdd(ctx,c,vx,vy,fs){   // V4.2.0 不像針的東西：紅框＋✗
+  const pad=Math.max(4,fs/3);ctx.save();ctx.lineWidth=Math.max(2,fs/6);ctx.strokeStyle='#dc2626';ctx.strokeRect(c.x-vx-pad,c.y-vy-pad,c.w+pad*2,c.h+pad*2);
+  const x=Math.max(fs,c.x-vx+c.w+fs*.9),y=Math.max(fs,c.cy-vy);ctx.lineWidth=Math.max(3,fs/4);ctx.strokeStyle='#fff';ctx.strokeText('✗',x,y);ctx.fillStyle='#dc2626';ctx.fillText('✗',x,y);ctx.restore();}
 function render() {
   const { w: W, rgba } = S.img;
   const V = S.view || { x: 0, y: 0, w: W, h: S.img.h };
@@ -1138,7 +1519,7 @@ function render() {
   let seq=0;
   for (let i = 1; !S.raw && i < n; i++) {
     const c = S.comps[i];
-    if(c.count<=0)continue;
+    if(c.count<=0){if(c.odd)drawOdd(ctx,c,V.x,V.y,fs);continue;}
     if(c.cls==='single'){++seq;if(!S.showNums)continue;}
     const txt=c.cls==='single' ? String(seq) : c.cls==='cluster' ? (c.geoSure ? c.count+'✓' : '≈'+c.count+(c.unsure?'?':'')) : 'M:'+c.count;
     const tx = Math.min(V.w - fs, Math.max(fs, c.x + c.w - V.x + fs * 0.8)), ty = Math.min(V.h - fs, Math.max(fs, c.cy - V.y));
@@ -1178,9 +1559,9 @@ function updateSummary(){
   $('nextPileBtn').hidden=!clusters;$('nextPileBtn').textContent='下一個待覆核區（剩 '+clusters+' 堆）';
   $('sheetNextBtn').textContent=clusters?'下一堆 ›（剩 '+clusters+'）':'下一堆 ›';
   const badge=$('badge');badge.hidden=false;badge.className='badge '+(S.reviewed?'ok':'est');
-  badge.textContent=S.reviewed?'✓ 操作者已覆核（非系統保證）':clusters?'⚠ 含 '+clusterSum+' PCS 估計'+(unsure?'（'+unsure+' 堆不確定）':'')+'，尚未覆核':'自動辨識完成'+(geo?'（'+geo+' 堆由幾何拆開）':'')+'，尚未覆核';
+  badge.textContent=S.reviewed?'✓ 操作者已覆核（非系統保證）':clusters?'⚠ 含 '+clusterSum+' PCS 估計'+(unsure?'（'+unsure+' 堆不確定）':'')+'，尚未覆核':'自動辨識完成'+(geo?'（'+geo+' 堆'+(S.conf?'已確認':'由幾何拆開')+'）':'')+'，尚未覆核';
   $('totalBox').classList.toggle('est',!S.reviewed);
-  $('summary').textContent='單顆候選 '+singles+(geo?'・幾何拆開 '+geo+' 堆（'+geoSum+' PCS）':'')+'・待覆核 '+clusters+' 區（估 '+clusterSum+'）・人工修改 '+manual+' 區・人工補入 '+S.manualParts.length+' PCS'+(unsure?'・總數可能 '+lo+'～'+hi:'');
+  $('summary').textContent='單顆候選 '+singles+(geo?'・'+(S.conf?'已確認':'幾何拆開')+' '+geo+' 堆（'+geoSum+' PCS）':'')+'・待覆核 '+clusters+' 區（估 '+clusterSum+'）・人工修改 '+manual+' 區・人工補入 '+S.manualParts.length+' PCS'+(unsure?'・總數可能 '+lo+'～'+hi:'');
   const modeTxt='辨識：'+(S.useMode==='pin'?'金色模式':'通用模式')+(S.mode==='auto'?'（'+S.autoReason+'）':'（手動選擇）')+'・';
   $('info').textContent=modeTxt+(S.U?'單顆基準 '+Math.round(S.U)+' px²（'+(S.Umanual?'人工':'自動，'+S.refCount+' 個候選')+'）'+(S.profile?'・長 '+S.profile.L.toFixed(1)+' px／寬 '+S.profile.W.toFixed(1)+' px':'')+'・門檻 '+S.T+(S.geoMs>=50?'・幾何拆堆 '+(S.geoMs/1000).toFixed(1)+' 秒':''):'沒有可靠的單顆基準');
   const warns=[];
@@ -1191,7 +1572,7 @@ function updateSummary(){
   const offColor=S.comps.slice(1).filter(c=>!(c.border&&S.ignoreBorder)&&S.U&&c.area>=.5*S.U&&!colorOk(c)).length;S.offColorN=offColor;
   if(offColor)warns.push('有 '+offColor+' 塊顏色和零件不同，沒有計算（灰色）。如果其實是零件，請點它修改數量。');
   if(clusters)warns.push('有 '+clusters+' 堆黏在一起，數字是估計的'+(unsure?'；其中 '+unsure+' 堆（圖上標「?」）可能差 1 顆以上，請優先點開自己數，或撥開再拍':'')+'。完全被壓住的零件，單張照片看不到。');
-  else if(geo)warns.push('黏在一起的 '+geo+' 堆已由幾何逐根擺出（圖上白線），可點開抽查。完全被壓住的零件，單張照片看不到。');
+  else if(geo)warns.push(S.conf?'黏在一起的 '+geo+' 堆都已確認（標 ✓），可點開抽查。完全被壓住的零件，單張照片看不到。':'黏在一起的 '+geo+' 堆已由幾何逐根擺出（圖上白線），可點開抽查。完全被壓住的零件，單張照片看不到。');
   const edgePart=c=>{if(!(c.border&&c.area>=.3*S.U&&c.area<=1.6*S.U&&colorOk(c)))return false;if(!S.profile)return true;geometry(c);return !!c.W&&c.W<=1.6*S.profile.W&&c.L<=1.2*S.profile.L;};   // 被邊緣切到的零件不會比一顆長
   S.edgeN=S.ignoreBorder&&S.U?S.comps.slice(1).filter(edgePart).length:0;
   if(S.edgeN)warns.push('照片邊緣有像零件的東西被排除（只拍到一部分），請把零件移離邊緣再拍，或查看原圖。');
@@ -1224,7 +1605,7 @@ function setBusy(b){S.busy=b;['camInput','rcCamInput','fileInput','partMode','re
 /* ===== 主流程 ===== */
 async function processFile(file){
   if(S.busy)return;const job=++S.job,t0=performance.now();setBusy(true);$('resultCard').hidden=true;$('simpleCard').hidden=true;sMode='cv';
-  S.labels=null;S.photoId=null;S.img=null;S.ai=null;S.full=null;aiUI();S.fullView=true;S.raw=false;$('viewBtn').textContent='放大零件區';$('rawBtn').textContent='顯示原圖';
+  S.labels=null;S.photoId=null;S.img=null;S.ai=null;S.conf=null;S.full=null;aiUI();S.fullView=true;S.raw=false;$('viewBtn').textContent='放大零件區';$('rawBtn').textContent='顯示原圖';
   clearEdits();S.selected=null;hideSheet();$('truth').value='';$('testNote').value='';$('sTruth').value='';
   try{
     setStatus('計算中…');await new Promise(r=>setTimeout(r,30));
@@ -1233,8 +1614,8 @@ async function processFile(file){
     if(!id)id=pixelId(imgData);if(job!==S.job)return;
     S.img={w:imgData.width,h:imgData.height,rgba:imgData.data};
     if(S.diff){S.diff.delete();S.diff=null;}
-    const r=computeDiff(imgData);S.diff=r.diff;S.chroma=r.chroma;S.warm=r.warm;
-    S.autoT=Math.min(200,Math.max(MIN_THRESHOLD,Math.round(r.otsu)));S.T=S.autoT;S.manualT=false;updateThrUI();
+    const r=computeDiff(imgData);S.diff=r.diff;S.chroma=r.chroma;S.warm=r.warm;S.dark=r.dark;
+    S.autoT=Math.min(200,Math.max(MIN_THRESHOLD,r.floorT,Math.round(r.otsu)));S.T=S.autoT;S.manualT=false;updateThrUI();
     S.photoId=id;S.accIndex=null;decideMode(S.T);segment(S.T);estimateUnit();
     setStatus('幾何拆堆中…（黏在一起的堆越多，要算越久）');await new Promise(r=>setTimeout(r,30));if(job!==S.job)return;
     classify();S.initialTotal=S.total;S.initialV38=S.v38Auto;S.elapsed=(performance.now()-t0)/1000;computeView();
@@ -1364,11 +1745,11 @@ function testRecord(n){
   const st=countStats(),A=S.ai,cs=S.comps.slice(1),an=id=>A?(A.per.get(id)||0):0;
   const rcI=S.rc.shots.findIndex(x=>x.id&&x.id===S.photoId),rcV=rcI>=0?rcVerdict():null;   // V3.9.2：這張在比對裡的話，記下每一次的數量和結果
   const r={no:S.tests.length+1,part:partType().label,version:VERSION,time:new Date().toISOString(),
-    recount:rcI>=0?S.rc.shots.map(x=>x.total).join('/'):'',recount_result:rcV?(rcV.state==='agree'?'一致 '+rcV.value:rcV.state==='differ'?'不一致':'只拍一張'):'',file:S.fileName,photo:S.photoId,note:$('testNote').value.trim(),
+    recount:rcI>=0?S.rc.shots.map(x=>x.total).join('/'):'',recount_result:rcV?(rcV.comb?'合起來 '+rcV.value+'（'+pct(rcV.p)+'）':rcV.state==='agree'?'一致 '+rcV.value:rcV.state==='differ'?'不一致':'只拍一張'):'',file:S.fileName,photo:S.photoId,note:$('testNote').value.trim(),
     mode:(S.mode==='auto'?'auto-':'')+S.useMode,threshold:S.T,width:S.img.w,height:S.img.h,
     actual:n,automatic:S.initialTotal,final:S.total,delta:S.total-n,error:n?Math.abs(S.total-n)/n*100:null,reviewed:S.reviewed,seconds:S.elapsed,
     singles:st.singles,piles:st.clusters,pile_est:st.clusterSum,unsure:st.unsure,range_lo:st.lo,range_hi:st.hi,manual:st.manual,added:S.manualParts.length,
-    geo_piles:st.geo,geo_pcs:st.geoSum,geo_unsure:cs.filter(c=>c.cls==='cluster'&&c.geoN&&!c.geoSure).length,geo_ms:Math.round(S.geoMs||0),v38_auto:S.initialV38,area_k:S.areaK!=null?+S.areaK.toFixed(3):'',area_ref:S.areaRef||0,mid_piles:S.midPiles||0,
+    geo_piles:st.geo,geo_pcs:st.geoSum,geo_unsure:cs.filter(c=>c.cls==='cluster'&&c.geoN&&!c.geoSure).length,geo_ms:Math.round(S.geoMs||0),v38_auto:S.initialV38,area_k:S.areaK!=null?+S.areaK.toFixed(3):'',area_ref:S.areaRef||0,mid_piles:S.midPiles||0,conf:S.conf?+(S.conf.p*100).toFixed(1):'',conf_lo:S.conf?S.conf.lo:'',conf_hi:S.conf?S.conf.hi:'',conf_bad:S.conf?S.conf.bad:'',comb_value:rcV&&rcV.comb?rcV.value:'',comb_conf:rcV&&rcV.comb?+(rcV.p*100).toFixed(1):'',
     unit_px:S.U?Math.round(S.U):'',pin_len:S.profile?+S.profile.L.toFixed(1):'',pin_wid:S.profile?+S.profile.W.toFixed(1):'',ref_n:S.refCount,off_color:S.offColorN,edge_cut:S.edgeN,
     ai:A?A.n:'',ai_delta:A?A.n-n:'',ai_geo:A&&A.n>=5?A.nGeo:'',ai_geo_delta:A&&A.n>=5?A.nGeo-n:'',ai_geo_multi:A?A.geoMulti:'',ai_geo_unsure:A?A.geoUnsure:'',ai_geo_fill:A?A.fill.length:'',ai_geo_ref:A&&A.geoRef?A.geoRef.L.toFixed(1)+'x'+A.geoRef.W.toFixed(1)+'/'+Math.round(A.geoRef.A):'',ai_first:A?A.firstN:'',ai_merged:A?[...A.merged.values()].reduce((a,b)=>a+b,0):'',ai_calls:A?A.calls:''};
   if(A){
@@ -1385,11 +1766,11 @@ function testRecord(n){
     .map(c=>(c.cls==='manual'?'M':'')+c.count+(c.cls==='cluster'&&c.geoSure?'✓':'')+(c.unsure?'?':'')+(A?'/'+an(c.id):'')+' ('+c.ratio.toFixed(1)+')').join(' ; ');
   return r;
 }
-const TEST_COLS=['no','test','part','version','time','file','photo','note','mode','threshold','width','height','actual','automatic','final','delta','error','reviewed','seconds',
+const TEST_COLS=['no','test','part_no','arrange','cond','part','version','time','file','photo','note','mode','threshold','width','height','actual','automatic','final','delta','error','reviewed','seconds',
   'singles','piles','pile_est','unsure','range_lo','range_hi','manual','added','unit_px','pin_len','pin_wid','ref_n','off_color','edge_cut',
   'ai','ai_delta','ai_geo','ai_geo_delta','ai_geo_multi','ai_geo_unsure','ai_geo_fill','ai_geo_ref','ai_first','ai_merged','ai_calls','ai_apply','ai_apply_delta','ai_outside','ai_diff','ai_single_miss','ai_single_extra',
   'ai_zoomed','ai_zoom_changed','ai_tiles','ai_max_raw','ai_prompt','ai_thr','ai_seconds','pile_detail',
-  'geo_piles','geo_pcs','geo_unsure','geo_ms','v38_auto','area_k','area_ref','mid_piles','ai_mix','recount','recount_result','live','live_est','live_moves'];   // V3.9 新增：幾何確定的堆數／顆數、幾何對不上的堆數、拆堆毫秒、V3.8.0 舊算法會算出的數量
+  'geo_piles','geo_pcs','geo_unsure','geo_ms','v38_auto','area_k','area_ref','mid_piles','ai_mix','recount','recount_result','live','live_est','live_moves','conf','conf_lo','conf_hi','conf_bad','comb_value','comb_conf'];   // V3.9 新增：幾何確定的堆數／顆數、幾何對不上的堆數、拆堆毫秒、V3.8.0 舊算法會算出的數量
 function downloadBlob(blob,name){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);}
 
 
@@ -1403,9 +1784,19 @@ function loadRc(){try{const o=JSON.parse(localStorage.getItem(RC_KEY)||'null');i
 function saveRc(){try{localStorage.setItem(RC_KEY,JSON.stringify(S.rc));}catch(e){}}
 function rcAlwaysOn(){try{return localStorage.getItem(RC_ALWAYS_KEY)==='1';}catch(e){return false;}}   // V3.9.3 預設：平常拍一張；有「?」或重要批次再拍第二張
 // 目前這張的數量（含人工修正）、還要人看的堆數
-function rcShot(){const st=countStats();return{id:S.photoId,t:Date.now(),total:S.total,auto:S.initialTotal,review:st.clusters,part:partType().label};}
+function rcShot(){const st=countStats(),c=S.conf;return Object.assign({id:S.photoId,t:Date.now(),total:S.total,auto:S.initialTotal,review:st.clusters,part:partType().label},c?{p:c.p,bad:c.bad,f:c.f,dist:c.dist}:{});}
+// V4.2.0 幾張合起來：每張都有「總數是多少」的機率，重新搖散後的錯誤互不相關，所以可以相乘
+function rcCombine(sh){
+  if(!sh.length||sh.some(x=>!x.dist))return null;const use=sh.filter(x=>!x.bad);if(!use.length)return null;
+  if(use.length===1)return {n:1,value:use[0].total,p:use[0].p,near:use[0].dist.filter(d=>d[1]>=.03).map(d=>d[0]).sort((a,b)=>a-b)};
+  let lo=Infinity,hi=-Infinity;for(const x of use)for(const [k,p] of x.dist)if(p>.002){lo=Math.min(lo,k);hi=Math.max(hi,k);}
+  if(hi-lo>300)return null;const L=[];
+  for(let k=lo;k<=hi;k++){let v=0;for(const x of use){const e=x.dist.find(d=>d[0]===k),f=.97*(x.f==null?1:x.f);v+=Math.log(f*(e?e[1]:0)+(1-f)*.08);}L.push([k,v]);}
+  const m=Math.max(...L.map(x=>x[1]));let t=0;for(const x of L){x[1]=Math.exp(x[1]-m);t+=x[1];}L.sort((a,b)=>b[1]-a[1]);
+  return {n:use.length,value:L[0][0],p:Math.min(CF.max,L[0][1]/t),near:L.filter(x=>x[1]/t>=.03).map(x=>x[0]).sort((a,b)=>a-b)};}
 function rcVerdict(){
   const sh=S.rc.shots,n=sh.length;if(n<2)return{state:'wait',n};
+  const cb=rcCombine(sh);if(cb)return{state:cb.p>=CF.need?'agree':'differ',value:cb.value,n,k:sh.filter(x=>x.total===cb.value).length,p:cb.p,near:cb.near,comb:true};   // V4.2.0
   const cnt=new Map();for(const x of sh)cnt.set(x.total,(cnt.get(x.total)||0)+1);
   const a=[...cnt.entries()].sort((p,q)=>q[1]-p[1]);
   if(a[0][1]>=2&&(a.length===1||a[0][1]>a[1][1]))return{state:'agree',value:a[0][0],k:a[0][1],n};
@@ -1414,7 +1805,7 @@ function rcVerdict(){
 function rcSync(){   // 這張已在比對裡：人工修正後更新它的數量
   if(!S.img||!S.photoId||S.busy)return;
   const i=S.rc.shots.findIndex(x=>x.id===S.photoId);if(i<0)return;
-  const o=S.rc.shots[i],n=rcShot();if(o.total===n.total&&o.review===n.review)return;
+  const o=S.rc.shots[i],n=rcShot();if(o.total===n.total&&o.review===n.review&&o.p===n.p)return;
   n.t=o.t;S.rc.shots[i]=n;S.rc.active=rcVerdict().state!=='agree';saveRc();
 }
 function rcAfterProcess(){   // 新照片算完：比對中就記成下一張；開了「每一批都拍兩張」就自動開始比對
@@ -1423,14 +1814,14 @@ function rcAfterProcess(){   // 新照片算完：比對中就記成下一張；
   const known=S.rc.shots.some(x=>x.id===S.photoId),rcWasActive=S.rc.active;
   if(S.rc.active&&!known){
     const prev=S.rc.shots.map(x=>x.total).sort((a,b)=>a-b),med=prev[Math.floor(prev.length/2)];
-    if(picked&&Math.abs(S.total-med)>Math.max(3,0.1*med)&&confirm('這張 '+S.total+' 顆，和比對中的 '+prev.join('、')+' 顆差很多。\n是不是換了一批？\n\n確定：換新的一批，重新開始\n取消：當作同一批的第 '+(S.rc.shots.length+1)+' 張')){
+    if(picked&&Math.abs(S.total-med)>Math.max(3,0.1*med)&&confirm('這張 '+S.total+' 顆，和比對中的 '+prev.join('、')+' 顆差很多。\n是不是換了一批？\n\n確定：換新的一批，重新開始\n取消：還是同一批，當作第 '+(S.rc.shots.length+1)+' 張（同樣的針換個擺法，也按取消）')){
       if(S.tb.open&&S.tb.open.shots.length)tbEnd(null,'換了一批');   // V4.1.4：上一批結束（沒填數量），這張開始新的一批
       tbAddShot(false);
       S.rc=rcAlwaysOn()?{active:true,shots:[rcShot()]}:{active:false,shots:[]};saveRc();queueSimple();
       toast(rcAlwaysOn()?'已開始新一批的比對':'已結束上一批的比對');rkAfter(picked);pkSaveShot().catch(e=>console.warn('photo store',e));return;
     }
     S.rc.shots.push(rcShot());const v=rcVerdict();S.rc.active=v.state!=='agree';saveRc();
-    toast('已記下第 '+S.rc.shots.length+' 張'+(v.state==='agree'?'：一致 ✓':v.state==='differ'?'：數量不一樣':''));
+    toast('已記下第 '+S.rc.shots.length+' 張'+(v.comb?'：合起來 '+v.value+' 支，信心 '+pct(v.p):v.state==='agree'?'：一致 ✓':v.state==='differ'?'：數量不一樣':''));
   }else if(S.rc.active&&known&&picked){
     toast('這張照片已經記過了，請搖散後拍新的一張');
   }else if(!S.rc.active&&!known){
@@ -1451,15 +1842,23 @@ function renderRc(){
     const rv=S.img?countStats().clusters:0,many=!!(S.img&&S.total>=80),split='這張放了 '+S.total+' 根，有點多；下次可以分兩半拍，再用「累計」加總，每張會更準。';
     $('rcBox').classList.toggle('rc-suggest',!!(S.img&&rv));
     if(!S.img){body.className='muted';body.innerHTML='平常拍一張就夠。有「?」堆或重要批次，再按「記下這張」，把零件搖散後再拍一張比對。';}
+    else if(S.unitState==='none'&&!S.Umanual){body.className='rc-hint';body.innerHTML='針全部連在一起，找不到單獨的一支，這張的數字<b style="font-size:inherit">不能用</b>。請把針撥散再拍。';}   // V4.1.6
+    else if($('partType').value==='back_pin'&&!(S.conf&&S.conf.gray)&&edgeInfo()){body.className='rc-hint';body.innerHTML='這張<b style="font-size:inherit">不完整</b>：有針碰到畫面邊緣，或有手在畫面裡，那些沒有算進總數。建議移開後重拍。';}
+    else if(S.conf&&S.conf.bad){$('rcBox').classList.add('rc-suggest');body.className='rc-hint';body.innerHTML=cfReasons().join('<br>')+'。請調整後重拍。';}
+    else if(S.conf){const g=S.conf.p>=CF.need;$('rcBox').classList.toggle('rc-suggest',!g);body.className=g?'muted':'rc-hint';   // V4.2.0
+      body.innerHTML=g?'信心 '+pct(S.conf.p)+'，<b style="font-size:inherit">一張就夠</b>。重要批次（例如出貨）可以搖散再拍一張，程式會把兩張合起來算信心。':'信心 '+pct(S.conf.p)+'：建議把零件<b style="font-size:inherit">搖散、換個擺法</b>，按「記下這張」再拍一張，程式會把兩張合起來算信心。';}
     else if(rv){body.className='rc-hint';body.innerHTML='這張有 <b>'+rv+'</b> 堆待確認（標「?」）：建議把零件<b style="font-size:inherit">搖散、換個擺法</b>，按「記下這張」再拍一張比對，通常比點開自己數快。'+(many?'<br>'+split:'');}
     else{body.className='muted';body.innerHTML='這張沒有待確認的堆，<b style="font-size:inherit">一張就夠</b>。重要批次（例如出貨）才需要搖散再拍一張比對。'+(many?'<br>'+split:'');}
     return;
   }
   $('rcBox').classList.remove('rc-suggest');
-  const list=sh.map((x,i)=>(x.id===S.photoId&&S.img?'▶':'')+'第 '+(i+1)+' 張 <b>'+x.total+'</b> 顆'+(x.review?'（'+x.review+' 堆待確認）':'')).join('　');
+  const list=sh.map((x,i)=>(x.id===S.photoId&&S.img?'▶':'')+'第 '+(i+1)+' 張 <b>'+x.total+'</b> 顆'+(x.dist?'（'+(x.bad?'不完整，不列入':'信心 '+pct(x.p))+'）':x.review?'（'+x.review+' 堆待確認）':'')).join('　');
   let msg;
   if(v.state==='wait'){body.className='rc-wait';msg='請把零件<b style="font-size:inherit">搖散、換個擺法</b>（轉個方向也好），再按「📷 拍下一張」。只換手機角度沒有用，疊住的針還是疊住。';}
-  else if(v.state==='agree'){
+  else if(v.comb){   // V4.2.0
+    const g=v.state==='agree',rng=v.near.length>1?v.near[0]+'～'+v.near[v.near.length-1]:'';body.className=g?'rc-ok':'rc-bad';
+    msg=(g?'✓ ':'')+'合起來最可能是 <b>'+v.value+'</b> 顆，信心 <b>'+pct(v.p)+'</b>'+(g?'，可以相信。':(rng?'（可能 '+rng+'）':'')+'。請再搖散，拍第 '+(v.n+1)+' 張。'+(v.n>=3?'拍了 '+v.n+' 張還不夠，可能太擠：建議分成兩份分別拍，再用「累計」加總。':''));
+  }else if(v.state==='agree'){
     const idx=sh.map((x,i)=>x.total===v.value?i+1:0).filter(Boolean),rev=sh.some(x=>x.total===v.value&&x.review);
     body.className='rc-ok';
     msg='✓ '+(sh.length===2?'兩次一致':'第 '+idx.join('、')+' 張一致')+'：<b>'+v.value+'</b> 顆'+(rev?'<br>（一致的照片裡還有待確認的堆，數字含估計，建議點開看一下）':'');
@@ -1828,7 +2227,7 @@ function applyPartType(){const t=partType();if(t.mode){S.mode=t.mode;$('partMode
 function autoAi(){const o=rfLoad();if(o.key||o.gas)setTimeout(()=>{if(S.img&&!S.busy&&!S.aiBusy)aiRun();},50);}
 let sMode='cv',simplePending=false;
 function updateSimple(){
-  renderRc();
+  renderRc();cfRender();
   if(!S.img||!S.labels){$('simpleCard').hidden=true;return;}
   $('simpleCard').hidden=false;
   const o=rfLoad(),tv=$('sTruth').value,truth=tv!==''&&Number.isInteger(+tv)&&+tv>=0?+tv:null;
@@ -1859,7 +2258,7 @@ function makeImg(kind){
   ctx.putImageData(out,0,0);if(kind==='cv')drawRods(ctx,0,0,1);
   const fs=Math.max(16,Math.round(Math.max(W,H)/60));ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.font='bold '+fs+'px sans-serif';
   if(kind==='cv'){
-    for(const c2 of S.comps.slice(1)){if(c2.count<=0||c2.cls==='single')continue;
+    for(const c2 of S.comps.slice(1)){if(c2.count<=0){if(c2.odd)drawOdd(ctx,c2,0,0,fs);continue;}if(c2.cls==='single')continue;
       const t=c2.cls==='cluster'?(c2.geoSure?c2.count+'✓':'≈'+c2.count+(c2.unsure?'?':'')):'M:'+c2.count,x=Math.min(W-fs,c2.x+c2.w+fs*.8),y=Math.min(H-fs,Math.max(fs,c2.cy));
       ctx.lineWidth=Math.max(3,fs/4);ctx.strokeStyle='#fff';ctx.strokeText(t,x,y);ctx.fillStyle=c2.cls==='cluster'?(c2.geoSure?'#155e75':'#b91c1c'):'#1d4ed8';ctx.fillText(t,x,y);}
     S.manualParts.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,fs*.5,0,Math.PI*2);ctx.fillStyle='#2563eb';ctx.fill();});
@@ -1872,7 +2271,7 @@ function simpleSave(){
   if(v===''||!Number.isInteger(n)||n<0){toast('請先在「實際」填入你數的數量');$('sTruth').focus();return;}
   if(S.aiBusy&&!confirm('AI 還在算，現在存的話沒有 AI 的結果。仍要存？'))return;
   const no=S.tests.length+1,t=partType();$('truth').value=v;
-  const rec=testRecord(n);rec.no=no;rec.part=t.label;rec.note=('#'+no+' '+rec.note).trim();rec.test=tbNoOf(S.photoId);
+  const rec=testRecord(n);rec.no=no;rec.part=t.label;rec.note=('#'+no+' '+rec.note).trim();rec.test=tbNoOf(S.photoId);rec.arrange=arrOf(S.photoId);rec.cond=condOf(S.photoId);rec.part_no=tbPnOf(S.photoId);
   S.tests.push(rec);S.savedPhoto=S.photoId;testCountUI();try{localStorage.setItem(TEST_KEY,JSON.stringify(S.tests));}catch(e){toast('本機儲存失敗，請下載 CSV 保留紀錄');}
   const d=new Date(),p2=x=>String(x).padStart(2,'0'),when=d.getFullYear()+'/'+p2(d.getMonth()+1)+'/'+p2(d.getDate())+' '+p2(d.getHours())+':'+p2(d.getMinutes());
   const imgs=[['新版：'+S.initialTotal+' 顆（舊版 '+S.initialV38+' 顆）'+(S.total!==S.initialTotal?'・人工修正後 '+S.total:''),makeImg('cv')]];if(S.ai)imgs.push(['AI＋幾何：'+S.ai.nGeo+' 顆（AI 原始 '+S.ai.n+'）',makeImg('ai')]);
@@ -2263,14 +2662,26 @@ $('partType').addEventListener('change',()=>{LV.unit=null;LV.ubuf=[];});   // �
 // 第 2 張算完自動比對：一樣 → 「✓ 數好了」；不一樣 → 請拍第 3 張，看哪個數字出現兩次；3 張都不一樣 → 建議分兩份拍。
 const RK_AUTO_KEY='partcount.riskprompt';
 function rkAutoOn(){try{return localStorage.getItem(RK_AUTO_KEY)!=='0';}catch(e){return true;}}   // 預設開
+function pinsGray(){   // 針不夠黑：針的平均亮度超過背光的 28%（正常約 12～18%）。跟背光板是什麼顏色無關
+  if(!S.refColor)return false;
+  const d=S.img.rgba,h=new Uint32Array(256);let n=0,bg=255;
+  for(let i=0;i<d.length;i+=64){h[Math.round(.299*d[i]+.587*d[i+1]+.114*d[i+2])]++;n++;}
+  for(let v=0,a=0;v<256;v++){a+=h[v];if(a>=n/2){bg=v;break;}}
+  return .299*S.refColor.r+.587*S.refColor.g+.114*S.refColor.b>.28*bg;
+}
 function rcRisk(){
   if(!S.img)return null;
   if(S.unitSuspect)return{why:['大部分東西都被算成好幾顆（例如一支算成十幾支），程式可能拿錯了「一支」的大小'],clusters:0,unit:true};   // V4.1.2
+  if(S.conf){const c=S.conf;return !c.bad&&c.p>=CF.need?null:{why:cfReasons(),clusters:c.weak.length,conf:c};}   // V4.2.0 背光：信心 90% 以上就不提醒
   const st=countStats(),why=[],o=S.initialV38,n=S.initialTotal,d=(o!=null&&n!=null)?Math.abs(o-n):0;
   if(st.clusters)why.push('有 <b>'+st.clusters+'</b> 堆疊在一起（標「?」），算不準');
   if(d>=2)why.push('兩種算法差 <b>'+d+'</b> 支（舊版 '+o+'、新版 '+n+'）');
   if(S.midPiles)why.push('有 <b>'+S.midPiles+'</b> 堆算出來卡在中間（像 7.5 支），可能差 1 支');
   if(st.hi>st.lo)why.push('這張可能是 <b>'+st.lo+'～'+st.hi+'</b> 支');
+  if($('partType').value==='back_pin'){   // V4.1.6
+    if(S.unitState==='few'&&S.total>=5)why.push('單獨的針只有 <b>'+S.singleN+'</b> 支，程式不容易判斷一支有多大，請多撥開幾支');
+    if(S.grayPins||(why.length&&pinsGray()))why.push('針看起來<b>不夠黑</b>（多半是畫面太亮），細的地方會斷掉而少算：等 1～2 秒讓相機調好亮度再拍');
+  }
   return why.length?{why,clusters:st.clusters}:null;
 }
 function rkShow(kind,v){
@@ -2280,46 +2691,65 @@ function rkShow(kind,v){
     body='<ul>'+v.why.map(x=>'<li>'+x+'</li>').join('')+'</ul>請把盤子<b>輕輕搖一下</b>（或用刷子撥一撥），讓疊住的針換個位置，再從正上方拍一張。程式會自動比對兩張，數字一樣就可以相信。'
       +(v.clusters<=2?'<br><span class="muted">只有 1～2 堆的話，也可以點那一堆自己數。</span>':'');
     shoot='📷 搖一下，再拍一張';skip='這張就好';
+    if(v.conf){const c=v.conf;box.className='rk-box '+(c.p>=.7?'warn':'bad');title='信心 '+pct(c.p)+(c.p>=.7?'，建議再拍一張':'，請再拍一張');   // V4.2.0
+      body='這張最可能是 <b>'+S.total+'</b> 支'+(c.hi>c.lo?'，也可能 <b>'+c.lo+'～'+c.hi+'</b> 支':'')+'。'+(v.why.length?'<ul>'+v.why.map(x=>'<li>'+x+'</li>').join('')+'</ul>':'<br>')+'請把盤子<b>輕輕搖一下</b>（或用刷子撥一撥），再從正上方拍一張。程式會把兩張<b>合起來算信心</b>。';}
     if(v.unit){title='⚠ 「一支」的大小可能抓錯了';
       body='<ul>'+v.why.map(x=>'<li>'+x+'</li>').join('')+'</ul>請在結果圖上<b>點一支單獨的針</b>，按「設為「一顆」的基準」，數字就會重算。<br><span class="muted">也可以檢查「零件種類」有沒有選對。</span>';
       shoot='';skip='知道了';}
   }else if(kind==='edge'){
     box.className='rk-box warn';title='⚠ 有針碰到畫面邊緣';
-    body='畫面<b>'+v.sides.join('、')+'邊</b>有 <b>'+v.n+'</b> 處針只拍到一部分（約 '+v.pins+' 支），<b>沒有算進總數</b>，畫面外可能還有針。<br>請把針<b>往中間撥</b>，四邊留一點空，再拍一張。';
+    body='畫面<b>'+v.sides.join('、')+'邊</b>有 <b>'+v.n+'</b> 處針只拍到一部分（約 '+v.pins+' 支），<b>沒有算進總數</b>，畫面外可能還有針。'+'<br>請把針<b>往中間撥</b>，四邊留一點空，再拍一張。';
     shoot='📷 撥好了，重拍這張';skip='這張就好';
+    if(v.hand){title='⚠ 畫面裡有手或別的東西';   // V4.1.6
+      body='畫面<b>'+v.sides.join('、')+'邊</b>有一大塊黑影（手、工具或盒子），它<b>沒有算進總數</b>，被它碰到或蓋住的針也沒有算。<br>請先移開，再拍一張。'+(v.pins?'<br>另外約有 '+v.pins+' 支針碰到畫面邊緣，也請往中間撥。':'');
+      shoot='📷 移開了，重拍這張';}
+  }else if(kind==='single'){   // V4.1.6
+    box.className='rk-box bad';title='⚠ 找不到單獨的一支針';
+    body='針全部連在一起，程式不知道一支有多大，這張的數字<b>不能用</b>。<br>請把針<b>撥散</b>，至少讓 5 支以上單獨分開，再拍一張。';
+    shoot='📷 撥好了，重拍這張';skip='知道了';
+  }else if(kind==='empty'){   // V4.2.0
+    box.className='rk-box bad';title='⚠ 沒有找到針';
+    body='如果盤子是空的，不用理會。<br>如果盤上有針，多半是<b>畫面太亮</b>或<b>沒對到焦</b>，針不夠黑。請等相機調好亮度、對好焦，再拍一張。';
+    shoot='📷 重拍這張';skip='知道了';
   }else if(kind==='again'){
     box.className='rk-box warn';title='請再拍一張比對';
     body='這一批先記下 <b>'+vals[0]+'</b> 支。請把盤子輕輕搖一下，再拍第 2 張。';shoot='📷 搖一下，拍第 2 張';skip='先不要';
   }else if(kind==='agree'){
     const idx=sh.map((x,i)=>x.total===v.value?i+1:0).filter(Boolean);
-    box.className='rk-box ok';title='✓ 數好了：'+v.value+' 支';
-    body=(sh.length===2?'兩張':'第 '+idx.join('、')+' 張')+'都是 <b>'+v.value+'</b> 支，數字可以相信。<br><span class="muted">這一批拍完了，就按「🏁 這一批結束」。</span>';shoot='🏁 這一批結束';skip='好';
+    box.className='rk-box ok';title='✓ 數好了：'+v.value+' 支'+(v.comb?'（信心 '+pct(v.p)+'）':'');
+    if(v.comb)body=sh.map((x,i)=>'第 '+(i+1)+' 張 <b>'+x.total+'</b> 支'+(x.bad?'（不完整，不列入）':'（信心 '+pct(x.p)+'）')).join('、')+'。<br>合起來是 <b>'+v.value+'</b> 支，可以相信。<br><span class="muted rk-end">這一批拍完了，就按「🏁 這一批結束」。</span>';else
+    body=(sh.length===2?'兩張':'第 '+idx.join('、')+' 張')+'都是 <b>'+v.value+'</b> 支，數字可以相信。<br><span class="muted rk-end">這一批拍完了，就按「🏁 這一批結束」。</span>';shoot='🏁 這一批結束';skip='好';
   }else{
-    const n=sh.length;box.className='rk-box bad';title=n===2?'兩張不一樣':'還沒有兩張一樣';
-    body='目前：'+vals.map((x,i)=>'第 '+(i+1)+' 張 <b>'+x+'</b>').join('、')+' 支。<br>'
+    const n=sh.length;box.className='rk-box bad';title=v&&v.comb?'合起來信心 '+pct(v.p)+'，再拍一張':n===2?'兩張不一樣':'還沒有兩張一樣';
+    if(v&&v.comb)body=sh.map((x,i)=>'第 '+(i+1)+' 張 <b>'+x.total+'</b> 支'+(x.bad?'（不完整，不列入）':'（信心 '+pct(x.p)+'）')).join('、')+'。<br>合起來最可能是 <b>'+v.value+'</b> 支'+(v.near.length>1?'，也可能 '+v.near[0]+'～'+v.near[v.near.length-1]+' 支':'')+'。<br>'
+      +(n>=3?'拍了 '+n+' 張還不夠確定，可能針太多或疊太多。建議<b>分成兩份</b>分別拍，再用「累計」加總。<br>或':'請')+'再搖一下，拍第 '+(n+1)+' 張。';else body='目前：'+vals.map((x,i)=>'第 '+(i+1)+' 張 <b>'+x+'</b>').join('、')+' 支。<br>'
       +(n>=3?'拍了 '+n+' 張還不一致，可能針太多或疊太多。建議<b>分成兩份</b>分別拍，再用「累計」加總，會快很多。<br>':'')
       +(n>=3?'或':'請')+'再搖一下，拍第 '+(n+1)+' 張，看哪個數字出現兩次。';
     shoot='📷 再搖一下，拍第 '+(n+1)+' 張';skip='不拍了';
   }
   $('rkTitle').textContent=title;$('rkBody').innerHTML=body;
   $('rkShoot').textContent=shoot;$('rkShoot').hidden=!shoot;$('rkSkip').textContent=skip;
-  $('rkModal').hidden=false;
+  arrRender();$('rkModal').hidden=false;
 }
 function rkHide(){$('rkModal').hidden=true;}
 // V4.1.1：碰到畫面邊緣的針（只拍到一部分）沒有算進總數，畫面外可能還有 → 請撥到中間再拍
 function edgeInfo(){
   if(!S.img||!S.U||!S.ignoreBorder)return null;
-  const W=S.img.w,H=S.img.h,side=new Set();let n=0,pins=0;
+  const W=S.img.w,H=S.img.h,side=new Set(),lit=$('partType').value==='back_pin';let n=0,pins=0,hand=0;
   for(const c of S.comps.slice(1)){
-    if(!c||!c.border||c.area<.3*S.U||c.area>30*S.U||c.w>.5*W||c.h>.5*H||!colorOk(c))continue;   // 大片的是背景或盤子邊，不算
-    n++;pins+=Math.max(1,Math.round(c.area/S.U));
+    if(!c||!c.border||c.area<.3*S.U||!colorOk(c)||(!lit&&(c.area>30*S.U||c.w>.5*W||c.h>.5*H)))continue;   // V4.1.5：背光時再大堆也要提醒
+       // 大片的是背景或盤子邊，不算
+    if(lit&&S.thRef&&c.th>3*S.thRef)hand++;else pins+=Math.max(1,Math.round(c.area/S.U));   // 比針粗很多：手、工具
+    n++;
     if(c.x<=0)side.add('左');if(c.x+c.w>=W)side.add('右');if(c.y<=0)side.add('上');if(c.y+c.h>=H)side.add('下');
   }
-  return n?{n,pins,sides:[...side]}:null;
+  return n?{n,pins,hand,sides:[...side]}:null;
 }
 function rkAfter(picked){
   if(!picked||!S.img||!S.photoId)return;
-  if(rkAutoOn()){const e=edgeInfo();if(e){S.rkEdgePicked=picked;rkShow('edge',e);return;}}   // 先處理碰到邊緣：這張不完整
+  if($('partType').value==='back_pin'&&S.unitState==='none'&&!S.Umanual){S.rkEdgePicked=picked;rkShow('single');return;}   // V4.1.6：沒有單獨的針，數字不能用（一定要提醒）
+  if(S.conf&&S.conf.bad==='empty'){S.rkEdgePicked=picked;rkShow('empty');return;}
+  if(rkAutoOn()&&!(S.conf&&S.conf.gray)){const e=edgeInfo();if(e){S.rkEdgePicked=picked;rkShow('edge',e);return;}}   // 先處理碰到邊緣：這張不完整
   rkAfterMain(picked);
 }
 function rkAfterMain(picked){
@@ -2330,11 +2760,11 @@ function rkAfterMain(picked){
     const v=rcVerdict();rkShow(v.state==='agree'?'agree':'differ',v);return;
   }
   if(!rkAutoOn())return;
-  const r=rcRisk();if(r)rkShow('risk',r);
+  const r=rcRisk();if(r)rkShow('risk',r);else if(S.conf)toast('信心 '+pct(S.conf.p)+'：'+S.total+' 支'+(arrNeed().length?'':'，不用再拍'));
 }
 $('rkShoot').onclick=()=>{
-  if(S.rkKind==='agree'){rkHide();tbDialog();return;}   // V4.1.4
-  if(S.rkKind==='edge'){   // 這張不完整：不列入比對，直接重拍
+  if(S.rkKind==='agree'){rkHide();if(arrNeed().length)nextShot();else tbDialog();return;}   // V4.1.4
+  if(S.rkKind==='edge'||S.rkKind==='single'||S.rkKind==='empty'){   // 這張不完整：不列入比對，直接重拍
     const i=S.rc.shots.findIndex(x=>x.id===S.photoId);
     if(i>=0){S.rc.shots.splice(i,1);S.rc.active=S.rc.shots.length>0;saveRc();queueSimple();pkSaveShot().catch(()=>{});}   // 存的照片也改成不屬於這一批
     rkHide();if(S.lastSrc==='camera')grabOpen();else $('rcCamInput').click();return;
@@ -2342,7 +2772,7 @@ $('rkShoot').onclick=()=>{
   if(!S.rc.active){S.rc={active:true,shots:[rcShot()]};saveRc();queueSimple();}   // 還沒開始比對：這張當第 1 張
   rkHide();pkSaveShot().catch(()=>{});if(S.lastSrc==='camera')grabOpen();else $('rcCamInput').click();
 };
-$('rkSkip').onclick=()=>{const k=S.rkKind;rkHide();if(k==='edge')rkAfterMain(S.rkEdgePicked);};
+$('rkSkip').onclick=()=>{const k=S.rkKind;rkHide();if(k==='edge'&&!S.conf)rkAfterMain(S.rkEdgePicked);};
 $('rkAuto').checked=rkAutoOn();
 $('rkAuto').onchange=()=>{try{localStorage.setItem(RK_AUTO_KEY,$('rkAuto').checked?'1':'0');}catch(e){}};
 
@@ -2351,7 +2781,65 @@ $('rkAuto').onchange=()=>{try{localStorage.setItem(RK_AUTO_KEY,$('rkAuto').check
 const TB_KEY='partcount.testbatch.v1';
 S.tb=(()=>{try{const v=JSON.parse(localStorage.getItem(TB_KEY)||'null');if(v&&typeof v.seq==='number')return v;}catch(e){}return{seq:0,open:null,done:[]};})();
 function tbSave(){try{localStorage.setItem(TB_KEY,JSON.stringify(S.tb));}catch(e){}}
+/* V4.3.0 每張照片選「針是怎麼放的」。選的結果記在這一批的 shots[].a，再寫進存的照片和紀錄 */
+const ARR=[['攤開','大多單獨分開'],['集中','擠在一起'],['交叉','一支壓著一支']],ARR_MIN=2;   // 測試時每種至少拍幾張
+const COND=[['失焦','稍微失焦'],['灰塵','有灰塵'],['盒邊','碰到盒邊']];   // 現場狀況：有才選，可以好幾個（shots[].s）
+function arrShot(id){   // 這張照片在哪一批（進行中的先找）
+  if(!id)return null;const o=S.tb.open,x=o&&o.shots.find(s=>s.id===id);if(x)return x;
+  for(let i=S.tb.done.length-1;i>=0;i--){const y=S.tb.done[i].shots.find(s=>s.id===id);if(y)return y;}return null;}
+function arrOf(id){const x=arrShot(id);return (x&&x.a)||'';}
+function condOf(id){const x=arrShot(id);return ((x&&x.s)||[]).join('、');}
+function condBtns(id){return COND.map(([k,t])=>'<button type="button" class="arr-c" data-id="'+id+'" data-s="'+k+'">'+t+'</button>').join('');}
+function arrNeed(){const o=S.tb.open;if(!o||!o.shots.some(x=>x.a))return [];   // 有在選擺法（測試）時：每種還差幾張
+  return ARR.map(([a])=>[a,ARR_MIN-o.shots.filter(x=>x.a===a&&!x.b).length]).filter(x=>x[1]>0);}
+const arrNeedText=n=>n.map(([a,k])=>a+' '+k+' 張').join('、');
+function nextShot(){if(S.busy)return;if(S.lastSrc==='camera')grabOpen();else $('rcCamInput').click();}
+function arrSum(list){return ARR.map(([a])=>[a,list.filter(x=>x===a).length]).concat([['還沒選',list.filter(x=>!x).length]]);}
+function arrBtns(id,tip){return ARR.map(([a,t])=>'<button type="button" class="arr-b" data-id="'+id+'" data-a="'+a+'">'+a+(tip?'<small>'+t+'</small>':'')+'</button>').join('');}
+function arrRender(){   // 主畫面和提示視窗裡的選單：換照片就重畫，再標出選了哪一種
+  const id=S.img&&S.photoId&&arrShot(S.photoId)?S.photoId:'';
+  for(const k of ['arrBox','rkArr']){const b=$(k);b.hidden=!id||(k==='rkArr'&&S.rkKind==='empty');
+    if(id&&b.dataset.id!==id){b.dataset.id=id;b.innerHTML='<div class="arr-q">這張的針是怎麼放的？ <small>選最明顯的一種'+(k==='arrBox'?'，也可以按鍵盤 1、2、3':'')+'</small></div><div class="arr-bs">'+arrBtns(id,true)+'</div><div class="arr-q q2">有這些狀況嗎？ <small>有才點，可以點好幾個</small></div><div class="arr-bs">'+condBtns(id)+'</div><div class="arr-done" hidden><span></span>'+(k==='arrBox'?'<button type="button" class="btn primary arr-next">📷 拍下一張</button>':'')+'</div>';}
+    if(id){const a=arrOf(id),d=b.querySelector('.arr-done');d.hidden=!a;d.firstChild.textContent=a?'✓ 這張記好了：'+[a].concat(COND.filter(([k])=>condOf(id).split('、').includes(k)).map(x=>x[1])).join('、'):'';}}
+  document.querySelectorAll('.arr-b').forEach(b=>{const on=arrOf(b.dataset.id)===b.dataset.a;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+  document.querySelectorAll('.arr-c').forEach(b=>{const on=condOf(b.dataset.id).split('、').includes(b.dataset.s);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+  document.querySelectorAll('.arr,.arr-r').forEach(r=>{r.classList.toggle('todo',!!r.dataset.id&&!arrOf(r.dataset.id));});
+  const o=S.tb.open,n=arrNeed();
+  $('tbMiss').innerHTML=n.length?'這一批還差：<b>'+arrNeedText(n)+'</b>（每種至少 '+ARR_MIN+' 張）。要補拍，先按「取消」。':'';
+  if(!o||(!o.shots.some(x=>!x.a)&&$('tbPn').value.trim()))$('tbWarn').textContent='';
+  if(S.rkKind==='agree'){   // 數好了：測試用的擺法還沒拍滿時，主按鈕改成「拍下一張」
+    $('rkShoot').textContent=n.length?'📷 拍下一張':'🏁 這一批結束';const t=$('rkBody').querySelector('.rk-end');
+    if(t)t.innerHTML=n.length?'測試照片還差：<b>'+arrNeedText(n)+'</b>。換個擺法繼續拍。':'這一批拍完了，就按「🏁 這一批結束」。';}
+}
+function arrStore(id){   // 選好的寫進這一批、已經存的紀錄和照片
+  tbSave();let ch=false;const a=arrOf(id),c=condOf(id);
+  for(const r of S.tests)if(r.photo===id&&((r.arrange||'')!==a||(r.cond||'')!==c)){r.arrange=a;r.cond=c;ch=true;}
+  if(ch)testsSave();
+  pkGet(id).then(p=>{if(p&&((p.arrange||'')!==arrOf(id)||(p.cond||'')!==condOf(id))){p.arrange=arrOf(id);p.cond=condOf(id);p.exported=false;return pkPutMany([p]).then(pkInfo);}}).catch(()=>{});
+  tbRender();cfRender();
+}
+function testsSave(){try{localStorage.setItem(TEST_KEY,JSON.stringify(S.tests));}catch(e){}}
+function arrSet(id,a){const x=arrShot(id);if(!x)return;x.a=a;arrStore(id);}
+function condSet(id,k){const x=arrShot(id);if(!x)return;const s=x.s||[];x.s=COND.map(c=>c[0]).filter(v=>v===k?!s.includes(k):s.includes(v));arrStore(id);}
+document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;const b=t.closest('.arr-b');if(b){arrSet(b.dataset.id,b.dataset.a);return;}
+  const c=t.closest('.arr-c');if(c){condSet(c.dataset.id,c.dataset.s);return;}
+  if(t.closest('.arr-next'))nextShot();});
+document.addEventListener('keydown',e=>{   // 鍵盤 1、2、3（正在打字、拍照、填數量、即時計數時不動作）
+  const m=/^(?:Digit|Numpad)([123])$/.exec(e.code||'');if(!m||e.ctrlKey||e.altKey||e.metaKey||e.repeat||S.busy)return;
+  if(/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||'')||!$('grabView').hidden||!$('tbModal').hidden||!$('liveView').hidden||$('simpleCard').hidden||$('arrBox').hidden)return;
+  const a=ARR[m[1]-1][0];arrSet(S.photoId,a);toast('這張記成「'+a+'」');});
+function tbPhotos(){   // 結束這一批：列出每張照片，沒選的在這裡補
+  const o=S.tb.open;if(!o)return;
+  $('tbList').innerHTML=o.shots.map((x,i)=>'<div class="arr-r" data-id="'+x.id+'"><img alt=""><div class="arr-n">第 '+(i+1)+' 張<br>'+(x.b?'<span class="no">不能用</span>':'<b>'+x.n+'</b> 支')+'</div><div class="arr-bs">'+arrBtns(x.id)+'</div><div class="arr-bs">'+condBtns(x.id)+'</div></div>').join('');
+  const ims=$('tbList').querySelectorAll('img');
+  o.shots.forEach((x,i)=>pkGet(x.id).then(p=>{if(!p||!p.img)return;const u=URL.createObjectURL(p.img),m=ims[i];m.onload=m.onerror=()=>URL.revokeObjectURL(u);m.src=u;}).catch(()=>{}));
+}
 function tbNoOf(id){if(!id)return '';const o=S.tb.open;if(o&&o.shots.some(x=>x.id===id))return o.no;for(let i=S.tb.done.length-1;i>=0;i--)if(S.tb.done[i].shots.some(x=>x.id===id))return S.tb.done[i].no;return '';}
+function tbPnOf(id){const o=S.tb.open;if(o&&o.shots.some(x=>x.id===id))return o.pn||'';for(let i=S.tb.done.length-1;i>=0;i--)if(S.tb.done[i].shots.some(x=>x.id===id))return S.tb.done[i].pn||'';return '';}
+function tbPnInit(){   // 料號：列出用過的；可以一鍵帶入上一批的
+  const used=[...new Set(S.tb.done.map(b=>b.pn).filter(Boolean).reverse())],last=used[0]||'',same=$('tbPnSame');
+  $('tbPnList').replaceChildren(...used.slice(0,30).map(v=>{const p=document.createElement('option');p.value=v;return p;}));
+  $('tbPn').value=(S.tb.open&&S.tb.open.pn)||'';same.hidden=!last;same.textContent='同上一批：'+last;same.onclick=()=>{$('tbPn').value=last;arrRender();$('tbActual').focus();};}
 function tbCounts(b){return b.shots.map(x=>x.n).join('、');}
 function tbMedian(b){const a=b.shots.map(x=>x.n).sort((p,q)=>p-q);return a[Math.floor(a.length/2)];}
 function tbAddShot(check){   // 新照片算完：放進這一批（還沒有就開新的一批）
@@ -2359,12 +2847,12 @@ function tbAddShot(check){   // 新照片算完：放進這一批（還沒有就
   let o=S.tb.open;const n=S.total;
   if(o&&o.shots.length&&check&&!o.shots.some(x=>x.id===S.photoId)){
     const med=tbMedian(o);
-    if(Math.abs(n-med)>Math.max(3,0.1*med)&&confirm('這張算出 '+n+' 支，和第 '+o.no+' 批的 '+tbCounts(o)+' 支差很多。\n是不是換了一批？\n\n確定：第 '+o.no+' 批先結束（實際數量沒填），這張開始新的一批\n取消：當作同一批')){
+    if(Math.abs(n-med)>Math.max(3,0.1*med)&&confirm('這張算出 '+n+' 支，和第 '+o.no+' 批的 '+tbCounts(o)+' 支差很多。\n是不是換了一批？\n\n確定：第 '+o.no+' 批先結束（實際數量沒填），這張開始新的一批\n取消：還是同一批（同樣的針換個擺法，也按取消）')){
       tbEnd(null,'換了一批',true);o=null;}
   }
   if(!o){o=S.tb.open={no:++S.tb.seq,start:Date.now(),part:partType().label,shots:[]};}
   const k=o.shots.findIndex(x=>x.id===S.photoId);
-  if(k>=0)o.shots[k].n=n;else o.shots.push({id:S.photoId,n,t:Date.now()});
+  const cp=S.conf?+(S.conf.p*100).toFixed(1):'',b=(S.conf&&S.conf.bad)||'';if(k>=0)Object.assign(o.shots[k],{n,c:cp,b});else o.shots.push({id:S.photoId,n,t:Date.now(),c:cp,b});   // b：不能用的原因
   tbSave();tbRender();
 }
 function tbEnd(actual,why,keepRc){   // 結束這一批：每張照片都記上第幾批和實際數量
@@ -2372,39 +2860,49 @@ function tbEnd(actual,why,keepRc){   // 結束這一批：每張照片都記上�
   b.end=Date.now();b.actual=actual==null?'':actual;b.why=why||'';
   S.tb.done.push(b);if(S.tb.done.length>300)S.tb.done.splice(0,S.tb.done.length-300);
   S.tb.open=null;tbSave();
+  {let ch=false;for(const r of S.tests)if(b.pn&&r.part_no!==b.pn&&b.shots.some(x=>x.id===r.photo)){r.part_no=b.pn;ch=true;}if(ch)testsSave();}   // 這一批先前存的紀錄也補上料號
   if(!keepRc){S.rc={active:false,shots:[]};saveRc();}
   tbMarkPhotos(b).catch(()=>{});tbRender();queueSimple();
 }
 async function tbMarkPhotos(b){
-  const xs=[];for(const sh of b.shots){const x=await pkGet(sh.id).catch(()=>null);if(!x)continue;x.test=b.no;if(b.actual!=='')x.actual=b.actual;x.exported=false;xs.push(x);}
+  const xs=[];for(const sh of b.shots){const x=await pkGet(sh.id).catch(()=>null);if(!x)continue;x.test=b.no;if(b.actual!=='')x.actual=b.actual;x.arrange=arrOf(x.id);x.cond=condOf(x.id);x.part_no=b.pn||'';x.exported=false;xs.push(x);}
   if(xs.length)await pkPutMany(xs);pkInfo();
 }
-function tbTouch(){const o=S.tb.open;if(!o||!S.photoId)return;const k=o.shots.findIndex(x=>x.id===S.photoId);if(k>=0&&o.shots[k].n!==S.total){o.shots[k].n=S.total;tbSave();tbRender();}}   // 同一張重算（改門檻、改零件種類）
-function tbRows(){return S.tb.done.concat(S.tb.open?[S.tb.open]:[]).map(b=>({test:b.no,start:pkTime(new Date(b.start)),end:b.end?pkTime(new Date(b.end)):'（還沒結束）',part:b.part,photos:b.shots.length,counts:tbCounts(b),actual:b.actual==null?'':b.actual,ended:b.why||''}));}
+function tbTouch(){const o=S.tb.open;if(!o||!S.photoId)return;const k=o.shots.findIndex(x=>x.id===S.photoId);const b=(S.conf&&S.conf.bad)||'';if(k>=0&&(o.shots[k].n!==S.total||(o.shots[k].b||'')!==b)){o.shots[k].n=S.total;o.shots[k].b=b;tbSave();tbRender();}}   // 同一張重算（改門檻、改零件種類）
+function tbRows(){return S.tb.done.concat(S.tb.open?[S.tb.open]:[]).map(b=>({test:b.no,start:pkTime(new Date(b.start)),end:b.end?pkTime(new Date(b.end)):'（還沒結束）',part_no:b.pn||'',part:b.part,photos:b.shots.length,counts:tbCounts(b),confs:b.shots.map(x=>x.c==null?'':x.c).join('、'),arranges:b.shots.map(x=>x.a||'沒選').join('、'),conds:b.shots.map(x=>(x.s||[]).join('＋')||'無').join('、'),actual:b.actual==null?'':b.actual,ended:b.why||''}));}
 function tbRender(){
   const o=S.tb.open,txt=o?'🧪 第 '+o.no+' 批：已拍 '+o.shots.length+' 張（'+tbCounts(o)+' 支）':'🧪 下一張照片會開始第 '+(S.tb.seq+1)+' 批';
   $('tbInfo').textContent=txt;$('tbEnd').disabled=!o;
-  $('grabTb').textContent=o?'🧪 第 '+o.no+' 批・已拍 '+o.shots.length+' 張':'🧪 這張會開始第 '+(S.tb.seq+1)+' 批';
+  const no=o?o.shots.filter(x=>!x.a).length:0,bad=o?o.shots.filter(x=>x.b).length:0;   // 不能用的照片不算進進度
+  const sum=o?ARR.map(([a])=>{const n=o.shots.filter(x=>x.a===a&&!x.b).length;return a+' <b>'+n+'</b>'+(n>=ARR_MIN?' ✓':'/'+ARR_MIN);}).concat(no?['<span class="no">還沒選 <b>'+no+'</b></span>']:[],bad?['<span class="no">不能用 <b>'+bad+'</b></span>']:[]).join('・'):'';
+  $('tbArr').innerHTML=sum+(o&&o.shots.some(x=>x.a)&&!arrNeed().length?'　<b class="yes">✓ 三種都拍滿了</b>':'');
+  $('grabTb').innerHTML=o?'🧪 第 '+o.no+' 批・已拍 '+o.shots.length+' 張<small>'+sum.replace(/<[^>]*>/g,'')+'</small>':'🧪 這張會開始第 '+(S.tb.seq+1)+' 批';
+  arrRender();
 }
 function tbDialog(){
   const o=S.tb.open;if(!o){toast('這一批已經結束了，下一張照片會開始新的一批');return;}
   $('tbTitle').textContent='🏁 第 '+o.no+' 批結束';
-  $('tbBody').innerHTML='這一批拍了 <b>'+o.shots.length+'</b> 張，程式算出：<b>'+tbCounts(o)+'</b> 支。';
-  $('tbActual').value='';$('tbModal').hidden=false;setTimeout(()=>$('tbActual').focus(),50);
+  {const cb=rcCombine(S.rc.shots);$('tbBody').innerHTML='這一批拍了 <b>'+o.shots.length+'</b> 張，程式算出：<b>'+tbCounts(o)+'</b> 支。'+(cb&&cb.n>1?'<br>合起來最可能 <b>'+cb.value+'</b> 支（信心 '+pct(cb.p)+'）。':'');}
+  S.tbAsk=false;$('tbWarn').textContent='';tbPnInit();tbPhotos();arrRender();
+  $('tbActual').value='';$('tbModal').hidden=false;setTimeout(()=>$($('tbPn').value?'tbActual':'tbPn').focus(),50);
 }
 function tbHide(){$('tbModal').hidden=true;}
 $('tbEnd').onclick=tbDialog;$('tbCancel').onclick=tbHide;
-$('tbSkip').onclick=()=>{const no=S.tb.open&&S.tb.open.no;tbHide();tbEnd(null,'按結束（沒填數量）');toast('第 '+no+' 批結束。下一張照片會開始第 '+(S.tb.seq+1)+' 批');};
+$('tbSkip').onclick=()=>{const no=S.tb.open&&S.tb.open.no;if(S.tb.open)S.tb.open.pn=$('tbPn').value.trim();tbHide();tbEnd(null,'按結束（沒填數量）');toast('第 '+no+' 批結束。下一張照片會開始第 '+(S.tb.seq+1)+' 批');};
 $('tbSave').onclick=()=>{
   const v=$('tbActual').value,n=Number(v);
   if(v===''||!Number.isInteger(n)||n<0){toast('請填實際數量（整數）');$('tbActual').focus();return;}
   const o=S.tb.open;if(!o){tbHide();return;}
+  o.pn=$('tbPn').value.trim();tbSave();
+  const left=o.shots.filter(x=>!x.a).length,ask=[left?'還有 '+left+' 張沒選是怎麼放的（黃色那幾列）':'',o.pn?'':'料號還沒填'].filter(Boolean);   // 漏填：先提醒一次，再按一次就照存
+  if(ask.length&&!S.tbAsk){S.tbAsk=true;$('tbWarn').textContent=ask.join('，')+'。真的不填，就再按一次「存好」。';const r=$('tbList').querySelector('.todo');if(r)r.scrollIntoView({block:'nearest'});return;}
   const cur=S.img&&S.photoId&&o.shots.some(x=>x.id===S.photoId)&&S.savedPhoto!==S.photoId;
   tbHide();$('tbSave').disabled=true;
   Promise.resolve(cur?($('sTruth').value=String(n),simpleSave()):null).catch(()=>{}).then(()=>{
     tbEnd(n,'按結束');$('tbSave').disabled=false;
     toast('第 '+o.no+' 批結束：'+o.shots.length+' 張照片都記上實際 '+n+' 支。下一張照片會開始第 '+(S.tb.seq+1)+' 批');});
 };
+$('tbPn').addEventListener('input',()=>arrRender());$('tbPn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('tbActual').focus();}});
 $('tbActual').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('tbSave').click();}});
 tbRender();
 
@@ -2477,7 +2975,7 @@ async function pkSaveShot(){
   const id=S.photoId,st=countStats(),old=await pkGet(id).catch(()=>null),img=(old&&old.img)||await pkImgBlob();
   const inRc=S.rc.shots.findIndex(x=>x.id===id);
   const x=Object.assign(old||{t:new Date().toISOString(),exported:false},{id,name:S.fileName||'',src:S.lastSrc||'file',part:partType().label,mode:S.useMode,w:S.img.w,h:S.img.h,
-    old:S.initialV38,neu:S.initialTotal,review:st.clusters,lo:st.lo,hi:st.hi,area_k:S.areaK!=null?+S.areaK.toFixed(3):'',area_ref:S.areaRef||0,mid:S.midPiles||0,edge:(edgeInfo()||{pins:0}).pins,test:tbNoOf(id),
+    old:S.initialV38,neu:S.initialTotal,review:st.clusters,lo:st.lo,hi:st.hi,area_k:S.areaK!=null?+S.areaK.toFixed(3):'',area_ref:S.areaRef||0,mid:S.midPiles||0,conf:S.conf?+(S.conf.p*100).toFixed(1):'',conf_lo:S.conf?S.conf.lo:'',conf_hi:S.conf?S.conf.hi:'',conf_bad:S.conf?S.conf.bad:'',ver:VERSION,edge:(edgeInfo()||{pins:0}).pins,test:tbNoOf(id),arrange:arrOf(id),cond:condOf(id),part_no:tbPnOf(id),
     batch:inRc>=0?S.rc.shots[0].id:'',shot:inRc>=0?inRc+1:'',img});
   await pkPutMany([x]);
   const all=await pkAll();if(all.length>PK_MAX){all.sort((a,b)=>a.t<b.t?-1:1);await pkDelMany(all.slice(0,all.length-PK_MAX).map(a=>a.id));}
@@ -2486,7 +2984,7 @@ async function pkSaveShot(){
 async function pkMarkRecord(no,actual,resultBlob){   // 「存下這次結果」：這張照片加上紀錄編號、實際數量、結果圖
   if(!S.img||!S.photoId)throw new Error('no photo');
   let x=await pkGet(S.photoId);if(!x){await pkSaveShot();x=await pkGet(S.photoId);}if(!x)throw new Error('store failed');
-  x.rec=no;x.actual=actual;if(S.ai){x.ai=S.ai.n;x.ai_geo=S.ai.nGeo;}if(resultBlob)x.result=resultBlob;x.exported=false;
+  x.rec=no;x.actual=actual;x.arrange=arrOf(x.id);x.cond=condOf(x.id);x.part_no=tbPnOf(x.id);if(S.ai){x.ai=S.ai.n;x.ai_geo=S.ai.nGeo;}if(resultBlob)x.result=resultBlob;x.exported=false;
   await pkPutMany([x]);pkInfo();
 }
 const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
@@ -2513,18 +3011,19 @@ async function pkExport(){
   const used=[];let size=0;
   for(const x of todo){const add=(x.img?x.img.size:0)+(x.result?x.result.size:0);if(used.length&&size+add>PK_LIMIT)break;size+=add;used.push(x);}
   const files=[],list=[];
-  for(const x of used){const d=new Date(x.t),base=pkStamp(d)+(x.rec?'_紀錄'+x.rec:'')+'_新版'+x.neu+(x.actual!=null&&x.actual!==''?'_實際'+x.actual:'');
+  for(const x of used){const d=new Date(x.t),base=pkStamp(d)+(x.rec?'_紀錄'+x.rec:'')+'_新版'+x.neu+(x.actual!=null&&x.actual!==''?'_實際'+x.actual:'')+(x.arrange?'_'+x.arrange:'')+(x.cond?'_'+x.cond.replaceAll('、','_'):'');
     if(x.img)files.push({name:'照片/'+base+'.jpg',data:x.img});if(x.result)files.push({name:'結果圖/'+base+'_結果.jpg',data:x.result});
     list.push(Object.assign({},x,{file:x.img?'照片/'+base+'.jpg':'',result_file:x.result?'結果圖/'+base+'_結果.jpg':'',time:pkTime(d)}));}
   const left=todo.length-used.length,d=new Date();
   files.unshift({name:'紀錄.csv',data:pkCsv(TEST_COLS,S.tests)});
-  files.push({name:'批次.csv',data:pkCsv(['test','start','end','part','photos','counts','actual','ended'],tbRows())});
-  files.push({name:'照片清單.csv',data:pkCsv(['time','test','file','result_file','rec','actual','neu','old','ai','ai_geo','review','lo','hi','mid','edge','area_k','area_ref','part','mode','src','batch','shot','name','w','h','id'],list)});
+  files.push({name:'批次.csv',data:pkCsv(['test','part_no','start','end','part','photos','counts','confs','arranges','conds','actual','ended'],tbRows())});
+  files.push({name:'照片清單.csv',data:pkCsv(['time','test','part_no','arrange','cond','file','result_file','rec','actual','neu','old','ai','ai_geo','conf','conf_lo','conf_hi','conf_bad','ver','review','lo','hi','mid','edge','area_k','area_ref','part','mode','src','batch','shot','name','w','h','id'],list)});
   files.push({name:'說明.txt',data:'零件拍照計數 '+VERSION+' 資料包（'+pkTime(d)+'）\r\n\r\n'
     +'紀錄.csv：所有「存下這次結果」的紀錄（實際數量、舊版、新版、AI…）。\r\n'
-    +'批次.csv：每一批（按「🏁 這一批結束」為止）拍了幾張、每張算出幾支、實際幾支。\r\n'
-    +'照片清單.csv：這一包裡每張照片的自動數字；test＝第幾批，actual＝那一批的實際數量，rec＝對應的紀錄編號，batch／shot＝同一批搖一下再拍的第幾張。\r\n'
-    +'照片／：程式實際分析的那張圖。結果圖／：存紀錄時的結果畫面。\r\n\r\n把這個 ZIP 檔直接傳給 Claude 就可以分析。\r\n'
+    +'批次.csv：每一批（按「🏁 這一批結束」為止）拍了幾張、每張算出幾支、實際幾支、每張是哪一種擺法。\r\n'
+    +'照片清單.csv：這一包裡每張照片的自動數字；conf＝信心（%），conf_bad＝不能用的原因；test＝第幾批，arrange＝這張的針怎麼放（攤開／集中／交叉，空白＝沒選），cond＝現場狀況（失焦／灰塵／盒邊，可以好幾個，空白＝沒有），part_no＝料號，actual＝那一批的實際數量，rec＝對應的紀錄編號，batch／shot＝同一批搖一下再拍的第幾張。\r\n'
+    +'這一包的擺法：'+arrSum(used.map(x=>x.arrange)).map(([a,n])=>a+' '+n+' 張').join('、')+'。\r\n'
+    +'照片／：程式實際分析的那張圖（檔名最後面是擺法和現場狀況）。結果圖／：存紀錄時的結果畫面。\r\n\r\n把這個 ZIP 檔直接傳給 Claude 就可以分析。\r\n'
     +(left?'\r\n還有 '+left+' 張照片沒放進這一包（太大了），請再按一次「打包」下載下一包。\r\n':'')});
   const zip=await zipBlob(files);
   downloadBlob(zip,'零件計數資料_'+pkStamp(d)+'.zip');
@@ -2534,7 +3033,7 @@ async function pkExport(){
 }
 async function pkInfo(){
   try{const all=await pkAll(),todo=all.filter(x=>!x.exported),mb=todo.reduce((s,x)=>s+(x.img?x.img.size:0)+(x.result?x.result.size:0),0)/1048576;
-    $('pkInfo').textContent='已存 '+all.length+' 張照片；還沒打包 '+todo.length+' 張（約 '+mb.toFixed(1)+' MB）。';
+    $('pkInfo').textContent='已存 '+all.length+' 張照片；還沒打包 '+todo.length+' 張（約 '+mb.toFixed(1)+' MB）'+(todo.length?'：'+arrSum(todo.map(x=>x.arrange)).filter(([a,n])=>n||a!=='還沒選').map(([a,n])=>a+' '+n).join('、'):'')+'。';
     $('sPack').textContent='📦 打包給 Claude（'+todo.length+' 張照片＋'+S.tests.length+' 筆紀錄）';}
   catch(e){$('pkInfo').textContent='這台瀏覽器不能存照片：打包只會有紀錄 CSV。';}
 }
