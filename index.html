@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>零件拍照計數 V4.3.2</title>
+<title>零件拍照計數 V4.3.3</title>
 <style>
   :root {
     --bg: #f3f4f6; --card: #fff; --text: #111827; --muted: #6b7280; --line: #e5e7eb;
@@ -179,6 +179,11 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
 .arr-q.q2{margin-top:8px;font-size:15px}
 .arr-c{flex:1 1 0;min-width:0;font:inherit;font-size:16px;font-weight:600;line-height:1.25;padding:7px 4px;border-radius:999px;border:2px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer}
 .arr-c.on{background:#0f766e;border-color:#0f766e;color:#fff}
+.pk{border:2px solid #2563eb;border-radius:12px;padding:10px 12px;margin-top:8px;background:#eff6ff}.pk[hidden]{display:none}
+.pk.ok{border-color:#15803d;background:#f0fdf4}
+.pk-t{font-size:17px;font-weight:700}.pk-bs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}
+.pk-bs .btn{flex:none;flex-direction:column;font-size:16px;line-height:1.3;padding:10px 6px}.pk-bs .btn small{display:block;font-size:13px;font-weight:400}.pk-bs .btn.done{background:#dcfce7;border-color:#15803d;color:#166534}
+#tbFixBtn{margin:0 0 10px;flex:none;border-color:#f59e0b;background:#fffbeb;font-size:16px}#tbFixBtn[hidden]{display:none}
 .arr-done{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:16px;font-weight:700;color:#15803d}.arr-done[hidden]{display:none}
 .arr-done .btn{flex:0 0 auto;font-size:17px;padding:10px 18px}
 .arr-b small{display:block;font-size:12px;font-weight:400;color:#64748b}
@@ -191,14 +196,14 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
 .arr-r img{width:78px;height:44px;object-fit:cover;border-radius:6px;background:#e5e7eb;flex:none}
 .arr-r .arr-n{flex:none;width:66px;font-size:14px;line-height:1.35}.arr-r .arr-n b{font-size:17px}
 .arr-r .arr-bs{flex:1 1 auto;gap:6px}.arr-r .arr-b{font-size:16px;padding:8px 2px}.arr-r .arr-c{font-size:14px;padding:7px 2px}
-.tb-f{display:flex;flex-wrap:wrap;align-items:center;gap:0 26px}.tb-q #tbPn{width:200px;font-size:20px;padding:9px 10px}#tbPnSame{flex:0 0 auto;margin-top:12px}#tbPnSame[hidden]{display:none}
+.tb-f{display:flex;flex-wrap:wrap;align-items:center;gap:0 26px}.tb-q #tbPn{width:200px;font-size:20px;padding:9px 10px}#tbPnSame,#tbPnSame2{flex:0 0 auto;margin-top:12px}#tbPnSame[hidden],#tbPnSame2[hidden]{display:none}
 #tbWarn{color:#b45309;font-weight:700;margin-top:6px}#tbWarn:empty,#tbMiss:empty{display:none}
 @media (max-width:640px){.arr-r{flex-wrap:wrap}.arr-r .arr-bs{flex:1 1 100%}.arr-r .arr-n{flex:1 1 auto}}
 </style>
 </head>
 <body>
 <header>
-  <h1>零件拍照計數 V4.3.2</h1>
+  <h1>零件拍照計數 V4.3.3</h1>
   <p class="sub">拍一張照片，自動數零件。照片只在瀏覽器內運算，不會上傳。辨識結果須覆核。</p>
 </header>
 
@@ -249,8 +254,15 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
     <div class="btnrow"><button id="sToggle" class="btn small">看 AI 的圖</button><span id="sWhich" class="muted" style="align-self:center">目前：新版的圖</span></div>
     <canvas id="sView"></canvas>
     <div class="btnrow"><button id="sSave" class="btn primary">💾 存下這次結果</button></div>
-    <div class="btnrow"><button id="sPack" class="btn">📦 打包給 Claude（紀錄＋照片，一個檔）</button><button id="sCsv" class="btn small">下載全部紀錄 CSV（0 筆）</button></div>
+  </section>
+
+  <section id="pkCard" class="card">
+    <h2>📦 測試資料</h2>
+    <button type="button" id="tbFixBtn" class="btn small" hidden></button>
+    <div class="btnrow"><button id="sPack" class="btn primary">📦 打包給 Claude（紀錄＋照片）</button><button id="sCsv" class="btn small">下載全部紀錄 CSV（0 筆）</button></div>
     <div id="pkInfo" class="muted"></div>
+    <div id="pkPanel" class="pk" hidden></div>
+    <div id="pkAgain" class="btnrow"></div>
   </section>
 
   <section id="cmpCard" class="card" hidden>
@@ -380,7 +392,7 @@ canvas#sView{width:100%;height:auto;display:block;border-radius:10px;margin-top:
   <div id="tbBody"></div>
   <div id="tbList"></div>
   <div id="tbMiss" class="muted"></div>
-  <div class="tb-f"><label class="tb-q">料號？<input id="tbPn" type="text" autocomplete="off" spellcheck="false" list="tbPnList" placeholder="例如 A123-4"></label><button type="button" id="tbPnSame" class="btn small" hidden></button>
+  <div class="tb-f"><label class="tb-q">料號？<input id="tbPn" type="text" autocomplete="off" spellcheck="false" list="tbPnList" placeholder="例如 A123-4"></label><button type="button" id="tbPnSame" class="btn small" hidden></button><button type="button" id="tbPnSame2" class="btn small" hidden></button>
   <label class="tb-q">實際是幾支？<input id="tbActual" type="number" min="0" step="1" inputmode="numeric" placeholder="例如 100"></label></div><datalist id="tbPnList"></datalist>
   <div class="muted">填你自己數的（或秤重算的）真正數量。</div>
   <div id="tbWarn"></div>
@@ -473,7 +485,7 @@ const GEO_MAX_PCS = 25;     // 估計超過 25 顆的大堆不做幾何拆堆（
 const GEO_BUDGET_MS = 15000; // 一張照片最多花 15 秒拆堆，超過的堆維持面積估計
 const ACC_KEY = 'partcount.acc.v1'; // 相容原版累計
 const TEST_KEY = 'partcount.tests.v2';
-const VERSION = '4.3.2';    // 寫進測試紀錄，分析時分得出是哪一版測的
+const VERSION = '4.3.3';    // 寫進測試紀錄，分析時分得出是哪一版測的
 
 /* ===== 狀態 ===== */
 const S = {
@@ -1814,11 +1826,11 @@ function rcAfterProcess(){   // 新照片算完：比對中就記成下一張；
   const known=S.rc.shots.some(x=>x.id===S.photoId),rcWasActive=S.rc.active;
   if(S.rc.active&&!known){
     const prev=S.rc.shots.map(x=>x.total).sort((a,b)=>a-b),med=prev[Math.floor(prev.length/2)];
-    if(picked&&Math.abs(S.total-med)>Math.max(3,0.1*med)&&confirm('這張 '+S.total+' 顆，和比對中的 '+prev.join('、')+' 顆差很多。\n是不是換了一批？\n\n確定：換新的一批，重新開始\n取消：還是同一批，當作第 '+(S.rc.shots.length+1)+' 張（同樣的針換個擺法，也按取消）')){
-      if(S.tb.open&&S.tb.open.shots.length)tbEnd(null,'換了一批');   // V4.1.4：上一批結束（沒填數量），這張開始新的一批
+    if(picked&&Math.abs(S.total-med)>Math.max(3,0.1*med)&&confirm('這張 '+S.total+' 顆，和比對中的 '+prev.join('、')+' 顆差很多。\n是不是換了一批？\n\n確定：換了一批（接著請填上一批的料號和實際支數）\n取消：還是同一批，當作第 '+(S.rc.shots.length+1)+' 張（同樣的針換個擺法，也按取消）')){
+      if(S.tb.open&&S.tb.open.shots.length){const b=S.tb.open;tbEnd(null,'換了一批');S.tbNew=b;}   // 上一批結束，這張開始新的一批；接著請人補填上一批
       tbAddShot(false);
       S.rc=rcAlwaysOn()?{active:true,shots:[rcShot()]}:{active:false,shots:[]};saveRc();queueSimple();
-      toast(rcAlwaysOn()?'已開始新一批的比對':'已結束上一批的比對');rkAfter(picked);pkSaveShot().catch(e=>console.warn('photo store',e));return;
+      toast(rcAlwaysOn()?'已開始新一批的比對':'已結束上一批的比對');tbAfter(()=>rkAfter(picked));pkSaveShot().catch(e=>console.warn('photo store',e));return;
     }
     S.rc.shots.push(rcShot());const v=rcVerdict();S.rc.active=v.state!=='agree';saveRc();
     toast('已記下第 '+S.rc.shots.length+' 張'+(v.comb?'：合起來 '+v.value+' 支，信心 '+pct(v.p):v.state==='agree'?'：一致 ✓':v.state==='differ'?'：數量不一樣':''));
@@ -1829,7 +1841,7 @@ function rcAfterProcess(){   // 新照片算完：比對中就記成下一張；
     else if(S.rc.shots.length){S.rc={active:false,shots:[]};saveRc();}   // 上一批的比對已結束，換新照片就清掉
   }
   if(picked)tbAddShot(!rcWasActive);else tbTouch();
-  queueSimple();rkAfter(picked);pkSaveShot().catch(e=>console.warn('photo store',e));
+  queueSimple();tbAfter(()=>rkAfter(picked));pkSaveShot().catch(e=>console.warn('photo store',e));
 }
 function renderRc(){
   const sh=S.rc.shots,v=rcVerdict(),here=!!(S.img&&S.photoId&&sh.some(x=>x.id===S.photoId));
@@ -2805,8 +2817,8 @@ function arrRender(){   // 主畫面和提示視窗裡的選單：換照片就�
   document.querySelectorAll('.arr-c').forEach(b=>{const on=condOf(b.dataset.id).split('、').includes(b.dataset.s);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
   document.querySelectorAll('.arr,.arr-r').forEach(r=>{r.classList.toggle('todo',!!r.dataset.id&&!arrOf(r.dataset.id));});
   const o=S.tb.open,n=arrNeed();
-  $('tbMiss').innerHTML=n.length?'這一批還差：<b>'+arrNeedText(n)+'</b>（每種至少 '+ARR_MIN+' 張）。要補拍，先按「取消」。':'';
-  if(!o||(!o.shots.some(x=>!x.a)&&$('tbPn').value.trim()))$('tbWarn').textContent='';
+  $('tbMiss').innerHTML=n.length&&!S.tbFix?'這一批還差：<b>'+arrNeedText(n)+'</b>（每種至少 '+ARR_MIN+' 張）。要補拍，先按「取消」。':'';
+  {const d=S.tbFix||o;if(!d||(!d.shots.some(x=>!x.a)&&$('tbPn').value.trim()))$('tbWarn').textContent='';}
   if(S.rkKind==='agree'){   // 數好了：測試用的擺法還沒拍滿時，主按鈕改成「拍下一張」
     $('rkShoot').textContent=n.length?'📷 拍下一張':'🏁 這一批結束';const t=$('rkBody').querySelector('.rk-end');
     if(t)t.innerHTML=n.length?'測試照片還差：<b>'+arrNeedText(n)+'</b>。換個擺法繼續拍。':'這一批拍完了，就按「🏁 這一批結束」。';}
@@ -2829,17 +2841,20 @@ document.addEventListener('keydown',e=>{   // 鍵盤 1、2、3（正在打字、
   if(/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName||'')||!$('grabView').hidden||!$('tbModal').hidden||!$('liveView').hidden||$('simpleCard').hidden||$('arrBox').hidden)return;
   const a=ARR[m[1]-1][0];arrSet(S.photoId,a);toast('這張記成「'+a+'」');});
 function tbPhotos(){   // 結束這一批：列出每張照片，沒選的在這裡補
-  const o=S.tb.open;if(!o)return;
+  const o=S.tbFix||S.tb.open;if(!o)return;
   $('tbList').innerHTML=o.shots.map((x,i)=>'<div class="arr-r" data-id="'+x.id+'"><img alt=""><div class="arr-n">第 '+(i+1)+' 張<br>'+(x.b?'<span class="no">不能用</span>':'<b>'+x.n+'</b> 支')+'</div><div class="arr-bs">'+arrBtns(x.id)+'</div><div class="arr-bs">'+condBtns(x.id)+'</div></div>').join('');
   const ims=$('tbList').querySelectorAll('img');
   o.shots.forEach((x,i)=>pkGet(x.id).then(p=>{if(!p||!p.img)return;const u=URL.createObjectURL(p.img),m=ims[i];m.onload=m.onerror=()=>URL.revokeObjectURL(u);m.src=u;}).catch(()=>{}));
 }
 function tbNoOf(id){if(!id)return '';const o=S.tb.open;if(o&&o.shots.some(x=>x.id===id))return o.no;for(let i=S.tb.done.length-1;i>=0;i--)if(S.tb.done[i].shots.some(x=>x.id===id))return S.tb.done[i].no;return '';}
 function tbPnOf(id){const o=S.tb.open;if(o&&o.shots.some(x=>x.id===id))return o.pn||'';for(let i=S.tb.done.length-1;i>=0;i--)if(S.tb.done[i].shots.some(x=>x.id===id))return S.tb.done[i].pn||'';return '';}
-function tbPnInit(){   // 料號：列出用過的；可以一鍵帶入上一批的
-  const used=[...new Set(S.tb.done.map(b=>b.pn).filter(Boolean).reverse())],last=used[0]||'',same=$('tbPnSame');
+function tbPnInit(){   // 料號：列出用過的；可以一鍵帶入上一批的。補填時帶後面、前面最近那一批的
+  const D=S.tb.done,used=[...new Set(D.map(b=>b.pn).filter(Boolean).reverse())],i=S.tbFix?D.indexOf(S.tbFix):-1,opt=[];
   $('tbPnList').replaceChildren(...used.slice(0,30).map(v=>{const p=document.createElement('option');p.value=v;return p;}));
-  $('tbPn').value=(S.tb.open&&S.tb.open.pn)||'';same.hidden=!last;same.textContent='同上一批：'+last;same.onclick=()=>{$('tbPn').value=last;arrRender();$('tbActual').focus();};}
+  if(i>=0){const nx=D.slice(i+1).find(b=>b.pn),pv=D.slice(0,i).reverse().find(b=>b.pn);if(nx)opt.push(['同第 '+nx.no+' 批：',nx.pn]);if(pv&&!(nx&&nx.pn===pv.pn))opt.push(['同第 '+pv.no+' 批：',pv.pn]);}
+  else if(used[0])opt.push(['同上一批：',used[0]]);
+  ['tbPnSame','tbPnSame2'].forEach((id,k)=>{const o=opt[k],el=$(id);el.hidden=!o;if(o){el.textContent=o[0]+o[1];el.onclick=()=>{$('tbPn').value=o[1];arrRender();$('tbActual').focus();};}});
+  $('tbPn').value=((S.tbFix||S.tb.open||{}).pn)||'';}
 function tbCounts(b){return b.shots.map(x=>x.n).join('、');}
 function tbMedian(b){const a=b.shots.map(x=>x.n).sort((p,q)=>p-q);return a[Math.floor(a.length/2)];}
 function tbAddShot(check){   // 新照片算完：放進這一批（還沒有就開新的一批）
@@ -2847,8 +2862,8 @@ function tbAddShot(check){   // 新照片算完：放進這一批（還沒有就
   let o=S.tb.open;const n=S.total;
   if(o&&o.shots.length&&check&&!o.shots.some(x=>x.id===S.photoId)){
     const med=tbMedian(o);
-    if(Math.abs(n-med)>Math.max(3,0.1*med)&&confirm('這張算出 '+n+' 支，和第 '+o.no+' 批的 '+tbCounts(o)+' 支差很多。\n是不是換了一批？\n\n確定：第 '+o.no+' 批先結束（實際數量沒填），這張開始新的一批\n取消：還是同一批（同樣的針換個擺法，也按取消）')){
-      tbEnd(null,'換了一批',true);o=null;}
+    if(Math.abs(n-med)>Math.max(3,0.1*med)&&confirm('這張算出 '+n+' 支，和第 '+o.no+' 批的 '+tbCounts(o)+' 支差很多。\n是不是換了一批？\n\n確定：換了一批（接著請填第 '+o.no+' 批的料號和實際支數）\n取消：還是同一批（同樣的針換個擺法，也按取消）')){
+      tbEnd(null,'換了一批',true);S.tbNew=o;o=null;}
   }
   if(!o){o=S.tb.open={no:++S.tb.seq,start:Date.now(),part:partType().label,shots:[]};}
   const k=o.shots.findIndex(x=>x.id===S.photoId);
@@ -2873,29 +2888,40 @@ function tbRows(){return S.tb.done.concat(S.tb.open?[S.tb.open]:[]).map(b=>({tes
 function tbRender(){
   const o=S.tb.open,txt=o?'🧪 第 '+o.no+' 批：已拍 '+o.shots.length+' 張（'+tbCounts(o)+' 支）':'🧪 下一張照片會開始第 '+(S.tb.seq+1)+' 批';
   $('tbInfo').textContent=txt;$('tbEnd').disabled=!o;
+  {const k=tbBlank().length;$('tbFixBtn').hidden=!k;$('tbFixBtn').textContent='📝 有 '+k+' 批沒填實際支數，按這裡補填';}
   const no=o?o.shots.filter(x=>!x.a).length:0,bad=o?o.shots.filter(x=>x.b).length:0;   // 不能用的照片不算進進度
   const sum=o?ARR.map(([a])=>{const n=o.shots.filter(x=>x.a===a&&!x.b).length;return a+' <b>'+n+'</b>'+(n>=ARR_MIN?' ✓':'/'+ARR_MIN);}).concat(no?['<span class="no">還沒選 <b>'+no+'</b></span>']:[],bad?['<span class="no">不能用 <b>'+bad+'</b></span>']:[]).join('・'):'';
   $('tbArr').innerHTML=sum+(o&&o.shots.some(x=>x.a)&&!arrNeed().length?'　<b class="yes">✓ 三種都拍滿了</b>':'');
   $('grabTb').innerHTML=o?'🧪 第 '+o.no+' 批・已拍 '+o.shots.length+' 張<small>'+sum.replace(/<[^>]*>/g,'')+'</small>':'🧪 這張會開始第 '+(S.tb.seq+1)+' 批';
   arrRender();
 }
-function tbDialog(){
-  const o=S.tb.open;if(!o){toast('這一批已經結束了，下一張照片會開始新的一批');return;}
-  $('tbTitle').textContent='🏁 第 '+o.no+' 批結束';
-  {const cb=rcCombine(S.rc.shots);$('tbBody').innerHTML='這一批拍了 <b>'+o.shots.length+'</b> 張，程式算出：<b>'+tbCounts(o)+'</b> 支。'+(cb&&cb.n>1?'<br>合起來最可能 <b>'+cb.value+'</b> 支（信心 '+pct(cb.p)+'）。':'');}
+function tbAfter(then){const b=S.tbNew;S.tbNew=null;if(b)tbDialog(b,then);else then();}   // 剛換批：先補上一批的資料，再處理這張照片的提示
+function tbBlank(){return S.tb.done.filter(b=>(b.actual===''||b.actual==null)&&!b.nofill&&b.shots.some(x=>!x.b&&x.n>0));}   // 沒填實際支數的批
+$('tbFixBtn').onclick=()=>{const go=()=>{const b=tbBlank()[0];if(b)tbDialog(b,()=>{if(S.tbNext)go();});else toast('每一批都填好了');};go();};
+function tbDialog(fix,then){   // fix：已經結束、要補填的那一批
+  const b=fix&&fix.shots?fix:null;S.tbFix=b;S.tbThen=b?then||null:null;S.tbNext=false;
+  $('tbSave').textContent=b?'✓ 存好':'✓ 存好，結束這一批';$('tbSkip').textContent=b?'不知道數量，不填了':'不知道數量，直接結束';$('tbCancel').textContent=b?'晚點再填':'取消';
+  const o=b||S.tb.open;if(!o){toast('這一批已經結束了，下一張照片會開始新的一批');return;}
+  $('tbTitle').textContent=b?'📝 補填第 '+o.no+' 批（'+pkTime(new Date(o.start)).slice(5,16).replace('-','/')+(o.end?'～'+pkTime(new Date(o.end)).slice(11,16):'')+'）':'🏁 第 '+o.no+' 批結束';
+  {const cb=b?null:rcCombine(S.rc.shots);$('tbBody').innerHTML='這一批拍了 <b>'+o.shots.length+'</b> 張，程式算出：<b>'+tbCounts(o)+'</b> 支。'+(cb&&cb.n>1?'<br>合起來最可能 <b>'+cb.value+'</b> 支（信心 '+pct(cb.p)+'）。':'');}
   S.tbAsk=false;$('tbWarn').textContent='';tbPnInit();tbPhotos();arrRender();
   $('tbActual').value='';$('tbModal').hidden=false;setTimeout(()=>$($('tbPn').value?'tbActual':'tbPn').focus(),50);
 }
-function tbHide(){$('tbModal').hidden=true;}
-$('tbEnd').onclick=tbDialog;$('tbCancel').onclick=tbHide;
-$('tbSkip').onclick=()=>{const no=S.tb.open&&S.tb.open.no;if(S.tb.open)S.tb.open.pn=$('tbPn').value.trim();tbHide();tbEnd(null,'按結束（沒填數量）');toast('第 '+no+' 批結束。下一張照片會開始第 '+(S.tb.seq+1)+' 批');};
+function tbHide(){$('tbModal').hidden=true;const t=S.tbThen;S.tbFix=null;S.tbThen=null;if(t)t();}
+$('tbEnd').onclick=()=>tbDialog();$('tbCancel').onclick=tbHide;
+function tbFixSave(b,n){   // 補填：寫回那一批、它的紀錄和照片
+  b.pn=$('tbPn').value.trim();if(n==null)b.nofill=true;else{b.actual=n;b.why=(b.why||'')+'（補填）';}tbSave();
+  if(b.pn){let ch=false;for(const r of S.tests)if(r.part_no!==b.pn&&b.shots.some(x=>x.id===r.photo)){r.part_no=b.pn;ch=true;}if(ch)testsSave();}
+  tbMarkPhotos(b).catch(()=>{});S.tbNext=true;toast('第 '+b.no+' 批'+(n==null?'不填實際支數':'補好了：實際 '+n+' 支'));tbRender();tbHide();}
+$('tbSkip').onclick=()=>{if(S.tbFix){tbFixSave(S.tbFix,null);return;}const no=S.tb.open&&S.tb.open.no;if(S.tb.open)S.tb.open.pn=$('tbPn').value.trim();tbHide();tbEnd(null,'按結束（沒填數量）');toast('第 '+no+' 批結束。下一張照片會開始第 '+(S.tb.seq+1)+' 批');};
 $('tbSave').onclick=()=>{
   const v=$('tbActual').value,n=Number(v);
   if(v===''||!Number.isInteger(n)||n<0){toast('請填實際數量（整數）');$('tbActual').focus();return;}
-  const o=S.tb.open;if(!o){tbHide();return;}
+  const fix=S.tbFix,o=fix||S.tb.open;if(!o){tbHide();return;}
   o.pn=$('tbPn').value.trim();tbSave();
   const left=o.shots.filter(x=>!x.a).length,ask=[left?'還有 '+left+' 張沒選是怎麼放的（黃色那幾列）':'',o.pn?'':'料號還沒填'].filter(Boolean);   // 漏填：先提醒一次，再按一次就照存
   if(ask.length&&!S.tbAsk){S.tbAsk=true;$('tbWarn').textContent=ask.join('，')+'。真的不填，就再按一次「存好」。';const r=$('tbList').querySelector('.todo');if(r)r.scrollIntoView({block:'nearest'});return;}
+  if(fix){tbFixSave(fix,n);return;}
   const cur=S.img&&S.photoId&&o.shots.some(x=>x.id===S.photoId)&&S.savedPhoto!==S.photoId;
   tbHide();$('tbSave').disabled=true;
   Promise.resolve(cur?($('sTruth').value=String(n),simpleSave()):null).catch(()=>{}).then(()=>{
@@ -3004,17 +3030,30 @@ async function zipBlob(files){   // 不壓縮的 ZIP（照片本來就是壓縮�
   return new Blob([...parts,...central,e.buffer],{type:'application/zip'});
 }
 function pkCsv(keys,rows){return '﻿'+[keys.join(','),...rows.map(a=>keys.map(k=>'"'+String(a[k]??'').replaceAll('"','""')+'"').join(','))].join('\r\n');}
-async function pkExport(){
+/* V4.3.3 打包：照片多時先分好包，每一包一個按鈕。按過的打勾，可以再按；之後也能整批重新打包。照片不會因為打包而刪掉 */
+const PK_KEY='partcount.pack.v1';
+try{const x=JSON.parse(localStorage.getItem(PK_KEY)||'null');S.pk=x&&Array.isArray(x.packs)&&x.packs.length?x:null;}catch(e){S.pk=null;}
+function pkSave(){try{if(S.pk)localStorage.setItem(PK_KEY,JSON.stringify(S.pk));else localStorage.removeItem(PK_KEY);}catch(e){}}
+const pkSize=x=>(x.img?x.img.size:0)+(x.result?x.result.size:0),pkDay=x=>pkTime(new Date(x.t)).slice(0,10),pkByTime=(a,b)=>a.t<b.t?-1:1;
+function pkPlan(list){const packs=[];let cur=null;for(const x of list){const z=pkSize(x);if(!cur||cur.size+z>PK_LIMIT){cur={ids:[],size:0,done:false};packs.push(cur);}cur.ids.push(x.id);cur.size+=z;}return packs;}
+async function pkStart(day){   // day：不給＝還沒打包的；'all'＝全部；'2026-12-17'＝那一天拍的
   let all;try{all=await pkAll();}catch(e){toast('這台瀏覽器不能存照片，只能下載 CSV');$('testExport').click();return;}
-  const todo=all.filter(x=>!x.exported).sort((a,b)=>a.t<b.t?-1:1);
-  if(!todo.length&&!S.tests.length){toast('還沒有照片或紀錄可以打包');return;}
-  const used=[];let size=0;
-  for(const x of todo){const add=(x.img?x.img.size:0)+(x.result?x.result.size:0);if(used.length&&size+add>PK_LIMIT)break;size+=add;used.push(x);}
+  const list=all.filter(x=>!day?!x.exported:day==='all'||pkDay(x)===day).sort(pkByTime);
+  if(!list.length&&!S.tests.length&&!S.tb.done.length){toast('還沒有照片或紀錄可以打包');return;}
+  if(!day&&S.pk){   // 上次分的包還沒按完、照片也沒變：接著按就好
+    const rest=S.pk.packs.filter(p=>!p.done).flatMap(p=>p.ids);
+    if(rest.length&&rest.length===list.length&&list.every(x=>rest.includes(x.id))){pkPanel();$('pkPanel').scrollIntoView({block:'center'});return;}}
+  const packs=pkPlan(list);S.pk={stamp:pkStamp(new Date()),packs:packs.length?packs:[{ids:[],size:0,done:false}]};pkSave();pkPanel();
+  if(S.pk.packs.length===1)await pkDownload(0);else $('pkPanel').scrollIntoView({block:'center'});
+}
+const pkName=i=>'零件計數資料_'+S.pk.stamp+'_第'+(i+1)+'包共'+S.pk.packs.length+'包.zip';
+async function pkDownload(i){
+  const pk=S.pk,p=pk.packs[i],N=pk.packs.length,used=[];for(const id of p.ids){const x=await pkGet(id).catch(()=>null);if(x)used.push(x);}
   const files=[],list=[];
   for(const x of used){const d=new Date(x.t),base=pkStamp(d)+(x.rec?'_紀錄'+x.rec:'')+'_新版'+x.neu+(x.actual!=null&&x.actual!==''?'_實際'+x.actual:'')+(x.arrange?'_'+x.arrange:'')+(x.cond?'_'+x.cond.replaceAll('、','_'):'');
     if(x.img)files.push({name:'照片/'+base+'.jpg',data:x.img});if(x.result)files.push({name:'結果圖/'+base+'_結果.jpg',data:x.result});
     list.push(Object.assign({},x,{file:x.img?'照片/'+base+'.jpg':'',result_file:x.result?'結果圖/'+base+'_結果.jpg':'',time:pkTime(d)}));}
-  const left=todo.length-used.length,d=new Date();
+  const d=new Date();
   files.unshift({name:'紀錄.csv',data:pkCsv(TEST_COLS,S.tests)});
   files.push({name:'批次.csv',data:pkCsv(['test','part_no','start','end','part','photos','counts','confs','arranges','conds','actual','ended'],tbRows())});
   files.push({name:'照片清單.csv',data:pkCsv(['time','test','part_no','arrange','cond','file','result_file','rec','actual','neu','old','ai','ai_geo','conf','conf_lo','conf_hi','conf_bad','ver','review','lo','hi','mid','edge','area_k','area_ref','part','mode','src','batch','shot','name','w','h','id'],list)});
@@ -3024,20 +3063,37 @@ async function pkExport(){
     +'照片清單.csv：這一包裡每張照片的自動數字；conf＝信心（%），conf_bad＝不能用的原因；test＝第幾批，arrange＝這張的針怎麼放（攤開／集中／交叉，空白＝沒選），cond＝現場狀況（失焦／灰塵／盒邊，可以好幾個，空白＝沒有），part_no＝料號，actual＝那一批的實際數量，rec＝對應的紀錄編號，batch／shot＝同一批搖一下再拍的第幾張。\r\n'
     +'這一包的擺法：'+arrSum(used.map(x=>x.arrange)).map(([a,n])=>a+' '+n+' 張').join('、')+'。\r\n'
     +'照片／：程式實際分析的那張圖（檔名最後面是擺法和現場狀況）。結果圖／：存紀錄時的結果畫面。\r\n\r\n把這個 ZIP 檔直接傳給 Claude 就可以分析。\r\n'
-    +(left?'\r\n還有 '+left+' 張照片沒放進這一包（太大了），請再按一次「打包」下載下一包。\r\n':'')});
+    +'\r\n這是第 '+(i+1)+' 包，共 '+N+' 包。'+(N>1?'每一包都要傳，檔名最後會寫「第幾包共幾包」。':'')+'\r\n'});
   const zip=await zipBlob(files);
-  downloadBlob(zip,'零件計數資料_'+pkStamp(d)+'.zip');
+  downloadBlob(zip,pkName(i));
   used.forEach(x=>{x.exported=true;});if(used.length)await pkPutMany(used);
-  toast('已下載資料包：'+used.length+' 張照片、'+S.tests.length+' 筆紀錄（'+(zip.size/1048576).toFixed(1)+' MB）'+(left?'；還有 '+left+' 張，請再按一次':''));
-  pkInfo();
+  p.done=true;pkSave();pkPanel();pkInfo();
+  toast('第 '+(i+1)+' 包已下載：'+used.length+' 張照片（'+(zip.size/1048576).toFixed(1)+' MB）');
 }
+function pkPanel(){   // 分成幾包、哪幾包按過了
+  const el=$('pkPanel'),k=S.pk;el.hidden=!k;if(!k)return;
+  const N=k.packs.length,left=k.packs.filter(p=>!p.done).length;el.classList.toggle('ok',!left);
+  el.innerHTML='<div class="pk-t">'+(left?(N>1?'照片比較多，分成 '+N+' 包。每一包都要按一下，還有 '+left+' 包：':'準備好了，按一下就下載：'):'✓ '+N+' 包都按過了')+'</div><div class="pk-bs">'
+    +k.packs.map((p,i)=>'<button type="button" class="btn'+(p.done?' done':' primary')+'" data-pk="'+i+'">'+(p.done?'✓ ':'⬇ ')+'第 '+(i+1)+' 包<small>'+p.ids.length+' 張・約 '+(p.size/1048576).toFixed(0)+' MB'+(p.done?'<br>可以再按':'')+'</small></button>').join('')+'</div>'
+    +'<div class="muted">檔案在這台電腦的「下載」資料夾，檔名是「零件計數資料_'+k.stamp+'_第幾包共 '+N+' 包」。請確認 '+N+' 個檔都在，再全部一起傳出去；少了哪一包，就再按那一包。</div>'
+    +(left?'':'<div class="btnrow"><button type="button" class="btn small" data-pk="close">'+N+' 個檔都在，收起來</button></div>');
+}
+$('pkPanel').addEventListener('click',e=>{const b=e.target.closest('[data-pk]');if(!b||S.pkBusy)return;
+  if(b.dataset.pk==='close'){S.pk=null;pkSave();pkPanel();pkInfo();return;}
+  S.pkBusy=true;$('pkPanel').querySelectorAll('button').forEach(x=>x.disabled=true);
+  pkDownload(+b.dataset.pk).catch(e=>{console.error(e);toast('打包失敗：'+e.message);}).finally(()=>{S.pkBusy=false;pkPanel();});});
 async function pkInfo(){
-  try{const all=await pkAll(),todo=all.filter(x=>!x.exported),mb=todo.reduce((s,x)=>s+(x.img?x.img.size:0)+(x.result?x.result.size:0),0)/1048576;
-    $('pkInfo').textContent='已存 '+all.length+' 張照片；還沒打包 '+todo.length+' 張（約 '+mb.toFixed(1)+' MB）'+(todo.length?'：'+arrSum(todo.map(x=>x.arrange)).filter(([a,n])=>n||a!=='還沒選').map(([a,n])=>a+' '+n).join('、'):'')+'。';
-    $('sPack').textContent='📦 打包給 Claude（'+todo.length+' 張照片＋'+S.tests.length+' 筆紀錄）';}
-  catch(e){$('pkInfo').textContent='這台瀏覽器不能存照片：打包只會有紀錄 CSV。';}
+  try{const all=await pkAll(),todo=all.filter(x=>!x.exported).sort(pkByTime),mb=todo.reduce((s,x)=>s+pkSize(x),0)/1048576,n=pkPlan(todo).length;
+    $('pkInfo').textContent=!all.length?'這個瀏覽器裡沒有照片。以前拍過的話，請用當時那台電腦、同一個瀏覽器、同一個網址打開。':'這台電腦存了 '+all.length+' 張照片；還沒打包 '+todo.length+' 張（約 '+mb.toFixed(1)+' MB）'+(todo.length?'：'+arrSum(todo.map(x=>x.arrange)).filter(([a,n])=>n||a!=='還沒選').map(([a,n])=>a+' '+n).join('、'):'')+'。'+(all.length>todo.length?'打包過的照片還在，沒有刪。':'');
+    $('sPack').textContent='📦 打包給 Claude（'+todo.length+' 張照片＋'+S.tests.length+' 筆紀錄'+(n>1?'，分 '+n+' 包':'')+'）';
+    const days=[...new Set(all.filter(x=>x.exported).map(pkDay))].sort().reverse().slice(0,3),cnt=f=>all.filter(f).length;   // 打包過的：可以照日期重新打包
+    $('pkAgain').innerHTML=days.length?days.map(v=>'<button type="button" class="btn small" data-day="'+v+'">↻ 重新打包 '+(+v.slice(5,7))+'/'+(+v.slice(8))+' 拍的（'+cnt(x=>pkDay(x)===v)+' 張）</button>').join('')+'<button type="button" class="btn small" data-day="all">↻ 重新打包全部（'+all.length+' 張）</button>':'';}
+  catch(e){$('pkInfo').textContent='這台瀏覽器不能存照片：打包只會有紀錄 CSV。';$('pkAgain').innerHTML='';}
 }
-$('sPack').onclick=()=>{$('sPack').disabled=true;pkExport().catch(e=>{console.error(e);toast('打包失敗：'+e.message);}).finally(()=>{$('sPack').disabled=false;});};
+function pkGo(day,btn){if(S.pkBusy)return;S.pkBusy=true;btn.disabled=true;pkStart(day).catch(e=>{console.error(e);toast('打包失敗：'+e.message);}).finally(()=>{S.pkBusy=false;btn.disabled=false;pkPanel();});}
+$('sPack').onclick=()=>pkGo('',$('sPack'));
+$('pkAgain').addEventListener('click',e=>{const b=e.target.closest('[data-day]');if(b)pkGo(b.dataset.day,b);});
+pkPanel();
 pkInfo();
 
 </script>
